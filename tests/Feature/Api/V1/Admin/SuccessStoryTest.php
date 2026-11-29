@@ -6,6 +6,7 @@ use App\Models\AccessScope;
 use App\Models\Role;
 use App\Models\SuccessStory;
 use App\Models\User;
+use App\Models\UserContext;
 use Database\Seeders\Rbac\ContextSeeder;
 use Database\Seeders\Rbac\PermissionSeeder;
 use Database\Seeders\Rbac\RoleSeeder;
@@ -294,6 +295,16 @@ class SuccessStoryTest extends TestCase
         $registrar->setPermissionsTeamId((int) $globalScopeId);
         $user->assignRole($role);
 
+        // AccessResolver لا يحسب الدور إلا إذا طابق سياقه السياق الفعّال للمستخدم (قاعدة B4 رقم 2)،
+        // لذلك نفعّل سياق الدور (administration) كسياق افتراضي للمستخدم.
+        UserContext::query()->create([
+            'user_id' => $user->getKey(),
+            'context_id' => $role->context_id,
+            'status' => 'active',
+            'is_default' => true,
+            'activated_at' => now(),
+        ]);
+
         $registrar->forgetCachedPermissions();
 
         return $user;
@@ -301,7 +312,7 @@ class SuccessStoryTest extends TestCase
 
     private function makeUser(string $emailPrefix): User
     {
-        $user = new User();
+        $user = new User;
 
         $user->forceFill([
             'first_name' => 'ADMIN05',
@@ -324,7 +335,7 @@ class SuccessStoryTest extends TestCase
      */
     private function makeStory(User $creator, array $overrides = []): SuccessStory
     {
-        $story = new SuccessStory();
+        $story = new SuccessStory;
 
         $story->forceFill(array_merge([
             'title' => [
