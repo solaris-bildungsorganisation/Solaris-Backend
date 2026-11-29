@@ -2,22 +2,20 @@
 
 namespace App\Providers;
 
-use Illuminate\Notifications\ChannelManager;
 use App\Models\AccessScope;
 use App\Models\User;
 use App\Notifications\Channels\SafeBroadcastChannel;
-use App\Notifications\Channels\SmsChannel;
 use App\Policies\NotificationPolicy;
 use App\Services\Rbac\AccessResolver;
 use App\Services\Rbac\MfaGuard;
 use Database\Seeders\Rbac\RbacCatalog;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\ChannelManager;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
-use Illuminate\Notifications\ChannelManager;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -36,8 +34,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // $this->app->make(ChannelManager::class)->extend('sms', fn () => $this->app->make(SmsChannel::class));
-        // $this->app->make(ChannelManager::class)->extend('broadcast', fn () => $this->app->make(SafeBroadcastChannel::class));
+        $this->app->make(ChannelManager::class)->extend('broadcast', fn () => $this->app->make(SafeBroadcastChannel::class));
         $this->registerAuthorizationGate();
         Gate::policy(DatabaseNotification::class, NotificationPolicy::class);
         $this->configureRateLimiting();

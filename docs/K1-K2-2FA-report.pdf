@@ -1,0 +1,175 @@
+     ‫تقرير إنجاز‪ :‬التحقق الثنائي (‪ — )2FA‬المهمتان ‪ K1‬و ‪K2‬‬
+
+‫المنّفذ‪ :‬محمد خضور · مشروع ‪ · Solaris Backend‬الفرع ‪ · feature/K1-two-factor-auth‬التاريخ‪ 20 :‬نوفمبر ‪2026‬‬
+      ‫المتطلبات‪ · NFR-SEC (MFA) · FR-AUTH-009, 025, 028 :‬القرار ‪ — D8‬حسب ملف «مهام الأربعاء والخميس»‪.‬‬
+
+     ‫‪36‬‬             ‫‪165 / 164‬‬                     ‫‪42‬‬                                      ‫‪8‬‬
+
+‫طلًبا في ‪Postman‬‬  ‫اختبارات المشروع كاملة*‬   ‫اختباًرا جديًدا — كلها‬                ‫مسارات ‪ 6( API‬جديدة ‪+‬‬
+    ‫‪Collection‬‬                                      ‫ناجحة‬                             ‫تعديل الدخول ‪+‬‬
+                                                                                        ‫‪)middleware‬‬
+
+‫* الاختبار الوحيد الفاشل ‪( NotificationServiceTest‬الإشعارات‪ ،‬خارج نطاق المهمة) كان فاشًلا قبل البدء بنفس الخطأ‪.‬‬
+
+                                                                                  ‫‪ .1‬الملخص‬
+
+‫أصبح المستخدم قادًرا على تفعيل التحقق الثنائي بتطبيق مصادقة (‪ Google Authenticator‬وما شابه) مع رموز استرداد‪،‬‬
+   ‫وإدارته وتعطيله بأمان (‪ .)K1‬من فّع ل ‪ 2FA‬لم يعد يحصل على توكن بكلمة المرور وحدها‪ ،‬والعمليات المعّلمة ‪ MFA‬في‬
+     ‫مصفوفة الصلاحيات أصبحت تطلب رمًزا حديًثا (‪ )step-up‬عند تفعيل الفرض (‪ .)K2‬الـ ‪middleware mfa.confirmed‬‬
+                                                                                                       ‫أصبح حقيقًيا بدل النسخة المؤقتة‪.‬‬
+
+                                                                                  ‫‪ .2‬المسارات المنّفذة‬
+
+                  ‫الوظيفة‬                   ‫الحماية‬                               ‫‪ Method‬المسار‬
+
+‫الحالة‪ :‬مفّع ل‪ ،‬تاريخ التفعيل‪ ،‬عدد رموز‬     ‫‪auth:sanctum‬‬                          ‫‪/api/v1/me/2fa‬‬                        ‫‪GET‬‬
+                        ‫الاسترداد المتبقية‬
+
+   ‫يوّلد ‪ secret‬ويعيد )‪ QR (SVG‬ورابط‬        ‫‪auth + current_password +‬‬             ‫‪/api/v1/me/2fa/enable‬‬                 ‫‪POST‬‬
+       ‫‪ — otpauth‬لا ُيفَّع ل قبل التأكيد‬                              ‫‪throttle‬‬
+                                                                                  ‫‪/api/v1/me/2fa/confirm‬‬                ‫‪POST‬‬
+‫تأكيد برمز التطبيق ← تفعيل ‪ 8 +‬رموز‬                         ‫‪auth + throttle‬‬
+              ‫استرداد ُتعرض مرة واحدة‬
+
+‫‪ auth + current_password +‬إعادة توليد الرموز؛ القديمة تبطل فوًرا‬                  ‫‪/api/v1/me/2fa/recovery-‬‬              ‫‪POST‬‬
+                                                                 ‫‪code + throttle‬‬                                 ‫‪codes‬‬
+
+‫‪ auth + current_password +‬تعطيل ومسح الحقول الثلاثة‬                               ‫‪/api/v1/me/2fa DELETE‬‬
+                                                      ‫‪code + throttle‬‬
+
+‫عند ‪2FA: two_factor_required +‬‬              ‫عام (تعديل)‬                           ‫‪/api/v1/auth/login‬‬                    ‫‪POST‬‬
+      ‫‪ challenge_token‬بدل التوكن‬
+
+       ‫‪ code( + challenge_token‬أو‬           ‫عام ‪throttle +‬‬                        ‫‪/api/v1/auth/2fa/challenge‬‬            ‫‪POST‬‬
+‫‪ ← )recovery_code‬التوكن والجلسة‬
+
+‫‪ :step-up‬رمز حديث يفتح العمليات‬             ‫‪auth + throttle‬‬                       ‫‪/api/v1/me/2fa/verify‬‬                 ‫‪POST‬‬
+  ‫الحساسة لهذه الجلسة ‪ 15‬دقيقة‬
+
+‫كل المسارات موّثقة في ‪( Swagger‬تم توليد ‪ ،) api-docs.json‬وكل مسار عليه ‪ Policy‬عبر ‪ScopeGuard‬‬
+                                                                    ‫‪.)( profile.view_own / profile.update_own‬‬
+                                                                                    ‫‪ .3‬قواعد العمل المطّبقة‬
+
+                                                                                                           ‫‪ — K1‬التفعيل والإدارة‬
+
+                 ‫كل المنطق في ‪TwoFactorService : generateSecret() ، verify() ، generateRecoveryCodes() ،‬‬
+                                                                                         ‫)(‪ — useRecoveryCode‬ويستخدمه ‪.K2‬‬
+
+        ‫التحقق بنافذة ‪ 1±‬خطوة (‪ 30‬ثانية)‪ ،‬ونفس الرمز لا ُيقبل مرتين (آخر ‪ timestep‬مستخدم ُيحفظ في الـ ‪.)cache‬‬
+‫رموز الاسترداد ُت خَّزن )‪ hash (SHA-256‬داخل الحقل المشّفر‪ ،‬المقارنة بـ ‪ ، hash_equals‬وكل رمز ُيستخدم مرة واحدة‬
+
+                                                                                        ‫(مع قفل صف لمنع الاستخدام المتزامن)‪.‬‬
+                           ‫الـ ‪ secret‬والرموز مشّفرة في القاعدة ولا تظهر في أي استجابة بعد التأكيد ولا في السجلات‪.‬‬
+  ‫أحداث ‪ : auth_events‬تفعيل‪ ،‬تعطيل‪ ،‬إعادة توليد‪ ،‬رمز خاطئ‪ ،‬استخدام رمز استرداد‪ .‬و )‪activity_log (security‬‬
+
+                                                                                                                             ‫لكل تغيير‪.‬‬
+                                ‫التفعيل والتعطيل ينهيان باقي الجلسات عدا الحالية (السبب ‪ ) security‬ويرسلان إشعار‬
+                  ‫‪ . security.two_factor_changed‬فشل الإرسال لا ُيفشل العملية حتى تضيف منتهى النوع في ‪.N5‬‬
+
+                                                                                                ‫‪ — K2‬تحّدي الدخول و ‪step-up‬‬
+  ‫‪ challenge_token‬عشوائي (‪ 64‬حرًفا) ُيخَّزن ‪ hash‬فقط في الـ ‪ ،cache‬صالح ‪ 5‬دقائق‪ُ ،‬يستخدم مرة واحدة‪ ،‬ويبطل‬
+
+                                                                                                                  ‫بعد ‪ 5‬رموز خاطئة‪.‬‬
+                        ‫الرموز الخاطئة ُتحسب ضمن محاولات قفل الحساب (‪ ← 5‬قفل ‪ 15‬دقيقة‪ ،‬نفس قاعدة الدخول)‪.‬‬
+
+                                  ‫التوكن والجلسة ُينشآن بعد نجاح التحّدي فقط عبر )(‪ SessionService::start‬نفسها‪.‬‬
+                                                   ‫نجاح التحّدي أو فشله أو استخدام رمز استرداد ُيسَّج ل في ‪. auth_events‬‬
+
+‫‪ mfa.confirmed‬الحقيقي‪ :‬يقبل الطلب إن ُو جد تحقق خلال آخر ‪ 15‬دقيقة لهذه الجلسة (‪ cache‬بمعّرف الجلسة)‪ ،‬وإلا‬
+                                                                         ‫‪ 403‬بالرمز ‪ mfa_required‬أو ‪. mfa_setup_required‬‬
+
+        ‫)‪ MfaGuard (Gate::before‬يستخدم نفس القرار‪ ،‬فكل صلاحية ‪ MFA‬في المصفوفة محمية تلقائًيا وليس فقط‬
+                                                                                            ‫المسارات التي عليها الـ ‪.middleware‬‬
+
+‫‪ /me/permissions‬يعرض الآن ‪ mfa.enforced‬و ‪ two_factor_enabled‬و ‪ confirmed‬لتعرف الواجهة متى تطلب‬
+                                                                                                                                  ‫الرمز‪.‬‬
+
+                                                                               ‫‪ .4‬الإعدادات (القرار ‪)D8‬‬
+
+‫الافتراضي المعنى‬                                                               ‫المتغير‬
+
+‫‪ = false false‬تحذير فقط (كما الآن) · ‪ = true‬رفض ‪ 403‬بدون ‪step-up‬‬               ‫‪SOLARIS_MFA_ENFORCE‬‬
+
+‫‪ُ = true‬يفرض على أصحاب الأدوار الإدارية ( ‪) is_administrative‬‬            ‫‪false SOLARIS_MFA_REQUIRED_FOR_ADMINS‬‬
+                                                   ‫حتى لو ‪ENFORCE=false‬‬
+
+‫المتغير القديم من ‪ B4 — enforce‬يعادل ‪( ENFORCE=true‬للتوافق)‬              ‫‪warn‬‬  ‫‪SOLARIS_MFA_MODE‬‬
+
+‫بانتظار القرار‪ :‬القيم النهائية لـ ‪ enforce‬و ‪ُ required_for_admins‬ت حسم مع قتيبة ضمن القرار ‪ .D8‬الكود جاهز‬
+                                                                                                           ‫للحالتين دون تعديل‪.‬‬
+
+                                                                                                  ‫‪ .5‬الاختبارات‬
+
+‫ملفان جديدان على قاعدة ‪ ، solaris_testing‬والوقت مثَّبت في كل الاختبارات ( ‪ ) travelTo‬والرموز محسوبة منه‪ ،‬فلا‬
+                                                                                                                    ‫اعتماد على الساعة‪:‬‬
+‫العدد ما يغطيه‬                                      ‫الملف‬
+
+     ‫‪ 22‬رمز صحيح يفّع ل وخاطئ ُيرفض · نفس الرمز‬     ‫‪tests/Feature/Api/V1/Me/TwoFactorTest.php‬‬
+      ‫مرتين ُيرفض الثاني · نافذة ‪ · 1±‬رمز استرداد‬
+‫يعمل مرة · إعادة التوليد تبطل القديمة · التعطيل‬
+ ‫بدون كلمة مرور مرفوض · الـ ‪ secret‬مشّفر وغير‬
+  ‫موجود في الاستجابات · إنهاء الجلسات الأخرى ·‬
+
+    ‫سماح ورفض (‪ )401/403‬لكل مسار · ‪throttle‬‬
+
+  ‫مستخدم ‪ 2FA‬لا يأخذ توكًنا من الدخول · التحّدي‬     ‫‪20 tests/Feature/Api/V1/Auth/TwoFactorChallengeTest.php‬‬
+‫برمز صحيح يعطي توكًنا وجلسة · تحٍّد مستخدم أو‬
+
+   ‫منتٍه مرفوض · رمز استرداد يعمل مرة · ‪ 5‬رموز‬
+   ‫خاطئة تقفل الحساب · مع ‪ enforce=true‬إنهاء‬
+  ‫الجلسات بدون ‪ step-up‬يعيد ‪ 403‬وبعده ينجح ·‬
+
+      ‫انتهاء ‪ step-up‬بعد ‪ 15‬دقيقة · ‪ step-up‬لكل‬
+  ‫جلسة · ‪ · required_for_admins‬مستخدم بدون‬
+
+                            ‫‪ 2FA‬يستمر دخوله كما هو‬
+
+‫تم تحديث اختبارين قائمين من ‪ B4 ( GateAndMfaTest‬و ‪ ) PrivilegeEscalationTest‬لأن «‪ 2FA‬مفّع ل» وحده لم‬
+                                                                    ‫يعد كافًيا‪ :‬يلزم الآن تحقق حديث للجلسة‪ ،‬كما تنص ‪.K2‬‬
+
+                                                                 ‫‪ Postman Collection .6‬للـ ‪Frontend‬‬
+
+          ‫‪ docs/postman/Solaris-K1-K2-2FA.postman_collection.json — 36‬طلًبا في ‪ 4‬مجلدات (‪Setup، K1، K2‬‬
+‫‪ ،)challenge، K2 step-up‬مع اختبارات تلقائية لكل طلب‪ .‬تستخدم حسابات ‪ DemoSeeder‬والبيئة الموجودة ‪Solaris-‬‬
+‫‪ .Local.postman_environment.json‬رموز ‪ُ TOTP‬ت حسب داخل ‪ Postman‬تلقائًيا (تمت مطابقة الخوارزمية مع السيرفر)‪،‬‬
+
+                                                                              ‫وتنتظر تلقائًيا لتجّنب ‪ throttle‬وإعادة استخدام الرمز‪.‬‬
+
+   ‫تنبيه للـ ‪( Frontend‬قبل ‪ 24‬ساعة من الدمج حسب المهمة)‪ :‬شكل استجابة ‪ /auth/login‬يتغّير للمستخدم الذي‬
+ ‫فّع ل ‪ .2FA‬لا يوجد ‪ ، access_token‬بل ‪ . two_factor_required: true + challenge_token + expires_in‬رموز‬
+
+         ‫الأخطاء‪. invalid_code ، challenge_invalid ، account_locked ، mfa_required ، mfa_setup_required :‬‬
+
+                                                                                         ‫‪ .7‬ملاحظات للمراجعة‬
+
+‫‪ throttle: throttle:5,1‬في ‪ُ Laravel‬يعّد لكل ‪( IP‬أو لكل مستخدم) وليس لكل مسار‪ ،‬لذا يتشارك الدخول والتحّدي ‪5‬‬
+                      ‫طلبات في الدقيقة لكل ‪ .IP‬هذا مقبول أمنًيا‪ ،‬ويمكن فصله بـ ‪ named rate limiter‬إن رغب الفريق‪.‬‬
+
+                ‫نجاح التحّدي ُيعّد ‪ :step-up‬الجلسة الجديدة بعد التحّدي ُتعّد متحَّقًقا منها ‪ 15‬دقيقة لأن الرمز ُأدخل للتّو‪.‬‬
+      ‫الحزم الجديدة‪ pragmarx/google2fa ^9.1 :‬و ‪ . bacon/bacon-qr-code ^3.1‬بعد الدمج يحتاج كل عضو تشغيل‬
+
+                                                                                                                  ‫‪. composer install‬‬
+      ‫‪( N5‬منتهى)‪ :‬نوع الإشعار ‪ security.two_factor_changed‬مستدعى بالفعل من الخدمة مع البيانات ‪{action:‬‬
+
+                                                                                                                 ‫}‪.enabled|disabled‬‬
+                                        ‫ الملفات‬.8
+
+‫معّدل‬                                   ‫جديد‬
+
+rs/Api/V1/Auth/LoginController.php                                                  app/Services/Auth/TwoFactorService.php
+/Middleware/EnsureMfaConfirmed.php                                   app/Services/Auth/TwoFactorChallengeService.php
+                                                                  app/Services/Auth/TwoFactorChallengeException.php
+      app/Services/Rbac/MfaGuard.php
+Api/V1/Me/PermissionController.php                                                       app/Services/Auth/StepUpService.php
+                                                          app/Http/Controllers/Api/V1/Me/TwoFactorController.php
+           app/Policies/UserPolicy.php  app/Http/Controllers/Api/V1/Auth/TwoFactorChallengeController.php
+     app/Services/SessionService.php
+ config/solaris.php · .env.example                                                      app/Http/Requests/Me/TwoFactor/* (4)
+                                                             app/Http/Requests/Auth/TwoFactorChallengeRequest.php
+        composer.json · composer.lock
+      storage/api-docs/api-docs.json                                                                   routes/api/v1/TwoFactor.php
+ts/.../Security/GateAndMfaTest.php                                             tests/Concerns/InteractsWithTwoFactor.php
+curity/PrivilegeEscalationTest.php                                             tests/Feature/Api/V1/Me/TwoFactorTest.php
+                                                             tests/Feature/Api/V1/Auth/TwoFactorChallengeTest.php
+                                                          docs/postman/Solaris-K1-K2-2FA.postman_collection.json
+
