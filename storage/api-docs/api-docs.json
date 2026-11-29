@@ -10,6 +10,172 @@
         }
     ],
     "paths": {
+        "/v1/admin/countries": {
+            "get": {
+                "tags": [
+                    "Admin Geo"
+                ],
+                "summary": "قائمة الدول",
+                "operationId": "adminCountriesIndex",
+                "responses": {
+                    "200": {
+                        "description": "صفحة الدول"
+                    },
+                    "401": {
+                        "description": "غير مصادق"
+                    },
+                    "403": {
+                        "description": "لا توجد صلاحية"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Admin Geo"
+                ],
+                "summary": "إنشاء دولة",
+                "operationId": "adminCountriesStore",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "تم إنشاء الدولة"
+                    },
+                    "401": {
+                        "description": "غير مصادق"
+                    },
+                    "403": {
+                        "description": "لا توجد صلاحية"
+                    },
+                    "422": {
+                        "description": "مدخلات غير صحيحة"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/admin/countries/{country}": {
+            "get": {
+                "tags": [
+                    "Admin Geo"
+                ],
+                "summary": "عرض دولة",
+                "operationId": "adminCountriesShow",
+                "parameters": [
+                    {
+                        "name": "country",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "الدولة"
+                    },
+                    "404": {
+                        "description": "غير موجودة"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Admin Geo"
+                ],
+                "summary": "حذف أو تعطيل دولة مستخدمة",
+                "operationId": "adminCountriesDestroy",
+                "parameters": [
+                    {
+                        "name": "country",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "حُذفت الدولة أو عُطلت إذا كانت مستخدمة"
+                    },
+                    "403": {
+                        "description": "لا توجد صلاحية"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "patch": {
+                "tags": [
+                    "Admin Geo"
+                ],
+                "summary": "تعديل دولة",
+                "operationId": "adminCountriesUpdate",
+                "parameters": [
+                    {
+                        "name": "country",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "تم التعديل"
+                    },
+                    "403": {
+                        "description": "لا توجد صلاحية"
+                    },
+                    "422": {
+                        "description": "مدخلات غير صحيحة"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/v1/admin/languages": {
             "get": {
                 "tags": [
@@ -174,6 +340,1195 @@
                     },
                     "422": {
                         "description": "بيانات غير صالحة"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/admin/notification-templates": {
+            "get": {
+                "tags": [
+                    "Admin - Notifications"
+                ],
+                "summary": "عرض قوالب الإشعارات",
+                "operationId": "121586998754a8f09303dd3ff3b62b76",
+                "parameters": [
+                    {
+                        "name": "type",
+                        "in": "query",
+                        "description": "معرّف نوع الإشعار أو مفتاحه",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "security.new_login"
+                        }
+                    },
+                    {
+                        "name": "channel",
+                        "in": "query",
+                        "description": "معرّف القناة أو مفتاحها",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "email"
+                        }
+                    },
+                    {
+                        "name": "language",
+                        "in": "query",
+                        "description": "معرّف اللغة أو رمزها",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "ar"
+                        }
+                    },
+                    {
+                        "name": "active",
+                        "in": "query",
+                        "description": "تصفية حسب حالة التفعيل",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "قائمة قوالب الإشعارات مع العلاقات المحمّلة",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "غير مصرح بالدخول"
+                    },
+                    "403": {
+                        "description": "ليس لديك صلاحية عرض قوالب الإشعارات"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Admin - Notifications"
+                ],
+                "summary": "إنشاء إصدار جديد من قالب إشعار",
+                "operationId": "8ff3a3fc27f77e2ebe539aa7bf403dd7",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "notification_type_id",
+                                    "channel_id",
+                                    "language_id",
+                                    "body"
+                                ],
+                                "properties": {
+                                    "notification_type_id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "channel_id": {
+                                        "type": "integer",
+                                        "example": 2
+                                    },
+                                    "language_id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "subject": {
+                                        "type": "string",
+                                        "example": "مرحبًا {{ name }}",
+                                        "nullable": true
+                                    },
+                                    "body": {
+                                        "type": "string",
+                                        "example": "تفاصيل الإشعار: {{ message }}"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "تم إنشاء إصدار القالب",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "غير مصرح بالدخول"
+                    },
+                    "403": {
+                        "description": "ليس لديك صلاحية إنشاء قالب إشعار"
+                    },
+                    "422": {
+                        "description": "فشل التحقق من المدخلات أو قيود حساسية القنوات"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/admin/notification-templates/{template}": {
+            "patch": {
+                "tags": [
+                    "Admin - Notifications"
+                ],
+                "summary": "تحديث حالة قالب إشعار",
+                "operationId": "ee979f26b22a9fad3384a0643f5faff5",
+                "parameters": [
+                    {
+                        "name": "template",
+                        "in": "path",
+                        "description": "معرّف القالب",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "is_active"
+                                ],
+                                "properties": {
+                                    "is_active": {
+                                        "type": "boolean"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "تم تحديث حالة القالب",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "غير مصرح بالدخول"
+                    },
+                    "403": {
+                        "description": "ليس لديك صلاحية تحديث القالب"
+                    },
+                    "404": {
+                        "description": "القالب غير موجود"
+                    },
+                    "422": {
+                        "description": "فشل التحقق من المدخلات"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/admin/notification-templates/{template}/preview": {
+            "post": {
+                "tags": [
+                    "Admin - Notifications"
+                ],
+                "summary": "معاينة قالب إشعار",
+                "operationId": "2aaf31273e09d975cfb1f877b4790564",
+                "parameters": [
+                    {
+                        "name": "template",
+                        "in": "path",
+                        "description": "معرّف القالب",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "data": {
+                                        "type": "object",
+                                        "nullable": true,
+                                        "additionalProperties": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "نص الموضوع والمتن بعد المعاينة",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "properties": {
+                                                "subject": {
+                                                    "type": "string",
+                                                    "nullable": true
+                                                },
+                                                "body": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "غير مصرح بالدخول"
+                    },
+                    "403": {
+                        "description": "ليس لديك صلاحية معاينة القالب"
+                    },
+                    "404": {
+                        "description": "القالب غير موجود"
+                    },
+                    "422": {
+                        "description": "فشل التحقق من بيانات المعاينة"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/admin/notification-types": {
+            "get": {
+                "tags": [
+                    "Admin - Notifications"
+                ],
+                "summary": "عرض أنواع الإشعارات",
+                "operationId": "310fd55527e658e9a2312aca4eeea21a",
+                "responses": {
+                    "200": {
+                        "description": "قائمة أنواع الإشعارات مع عدد القوالب النشطة",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "غير مصرح بالدخول"
+                    },
+                    "403": {
+                        "description": "ليس لديك صلاحية عرض أنواع الإشعارات"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/admin/notification-types/{type}": {
+            "patch": {
+                "tags": [
+                    "Admin - Notifications"
+                ],
+                "summary": "تحديث إعدادات نوع إشعار",
+                "operationId": "61ec61c72fe0042cfacf8529e107087d",
+                "parameters": [
+                    {
+                        "name": "type",
+                        "in": "path",
+                        "description": "معرّف نوع الإشعار",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "name": {
+                                        "type": "object",
+                                        "additionalProperties": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "description": {
+                                        "type": "object",
+                                        "nullable": true,
+                                        "additionalProperties": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "default_channels": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "is_active": {
+                                        "type": "boolean"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "تم تحديث نوع الإشعار",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "غير مصرح بالدخول"
+                    },
+                    "403": {
+                        "description": "ليس لديك صلاحية تحديث نوع الإشعار"
+                    },
+                    "404": {
+                        "description": "نوع الإشعار غير موجود"
+                    },
+                    "422": {
+                        "description": "فشل التحقق من المدخلات أو قيود حساسية القنوات"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/admin/organizations/{organization}/verify": {
+            "post": {
+                "tags": [
+                    "Admin Organizations"
+                ],
+                "summary": "توثيق مؤسسة",
+                "operationId": "verifyOrganization",
+                "parameters": [
+                    {
+                        "name": "organization",
+                        "in": "path",
+                        "description": "معرّف المؤسسة وفق Route Model Binding المستخدم في المشروع.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "تم توثيق المؤسسة؛ يعاد OrganizationResource"
+                    },
+                    "401": {
+                        "description": "التوكن مفقود أو غير صالح"
+                    },
+                    "403": {
+                        "description": "لا يملك المستخدم صلاحية توثيق المؤسسة"
+                    },
+                    "404": {
+                        "description": "المؤسسة غير موجودة"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/admin/region-policies": {
+            "get": {
+                "tags": [
+                    "Admin Geo"
+                ],
+                "summary": "عرض سياسات المناطق ضمن النطاق",
+                "operationId": "adminRegionPoliciesIndex",
+                "responses": {
+                    "200": {
+                        "description": "صفحة السياسات"
+                    },
+                    "401": {
+                        "description": "غير مصادق"
+                    },
+                    "403": {
+                        "description": "لا توجد صلاحية"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Admin Geo"
+                ],
+                "summary": "إنشاء سياسة منطقة",
+                "operationId": "adminRegionPoliciesStore",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "تم إنشاء السياسة"
+                    },
+                    "403": {
+                        "description": "الصلاحية أو MFA غير متحققين"
+                    },
+                    "422": {
+                        "description": "مدخلات غير صحيحة"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/admin/region-policies/{policy}": {
+            "delete": {
+                "tags": [
+                    "Admin Geo"
+                ],
+                "summary": "حذف سياسة منطقة",
+                "operationId": "adminRegionPoliciesDestroy",
+                "parameters": [
+                    {
+                        "name": "policy",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "تم الحذف"
+                    },
+                    "403": {
+                        "description": "الصلاحية أو MFA غير متحققين"
+                    },
+                    "404": {
+                        "description": "غير موجودة"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "patch": {
+                "tags": [
+                    "Admin Geo"
+                ],
+                "summary": "تعديل سياسة منطقة",
+                "operationId": "adminRegionPoliciesUpdate",
+                "parameters": [
+                    {
+                        "name": "policy",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "تم التعديل"
+                    },
+                    "403": {
+                        "description": "الصلاحية أو MFA غير متحققين"
+                    },
+                    "404": {
+                        "description": "غير موجودة"
+                    },
+                    "422": {
+                        "description": "مدخلات غير صحيحة"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/admin/regions": {
+            "get": {
+                "tags": [
+                    "Admin Geo"
+                ],
+                "summary": "قائمة المناطق",
+                "operationId": "adminRegionsIndex",
+                "responses": {
+                    "200": {
+                        "description": "صفحة المناطق"
+                    },
+                    "401": {
+                        "description": "غير مصادق"
+                    },
+                    "403": {
+                        "description": "لا توجد صلاحية"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Admin Geo"
+                ],
+                "summary": "إنشاء منطقة",
+                "operationId": "adminRegionsStore",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "تم إنشاء المنطقة"
+                    },
+                    "403": {
+                        "description": "لا توجد صلاحية"
+                    },
+                    "422": {
+                        "description": "مدخلات غير صحيحة"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/admin/regions/{region}": {
+            "get": {
+                "tags": [
+                    "Admin Geo"
+                ],
+                "summary": "عرض منطقة",
+                "operationId": "adminRegionsShow",
+                "parameters": [
+                    {
+                        "name": "region",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "المنطقة"
+                    },
+                    "404": {
+                        "description": "غير موجودة"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Admin Geo"
+                ],
+                "summary": "حذف أو تعطيل منطقة مستخدمة",
+                "operationId": "adminRegionsDestroy",
+                "parameters": [
+                    {
+                        "name": "region",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "حُذفت المنطقة أو عُطلت"
+                    },
+                    "403": {
+                        "description": "لا توجد صلاحية"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "patch": {
+                "tags": [
+                    "Admin Geo"
+                ],
+                "summary": "تعديل منطقة",
+                "operationId": "adminRegionsUpdate",
+                "parameters": [
+                    {
+                        "name": "region",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "تم التعديل"
+                    },
+                    "403": {
+                        "description": "لا توجد صلاحية"
+                    },
+                    "422": {
+                        "description": "مدخلات غير صحيحة"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/admin/success-stories": {
+            "get": {
+                "tags": [
+                    "Admin - Success Stories"
+                ],
+                "summary": "List success stories within the authorized scope",
+                "operationId": "7542b44e85ca58fa6174270a786c6ad7",
+                "responses": {
+                    "200": {
+                        "description": "Success story list"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Permission denied"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Admin - Success Stories"
+                ],
+                "summary": "Create a success story draft",
+                "operationId": "c6d4091576ace8c116a13941ad1a5de0",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Draft created"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Permission or scope denied"
+                    },
+                    "422": {
+                        "description": "Invalid input"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/admin/success-stories/{story}": {
+            "get": {
+                "tags": [
+                    "Admin - Success Stories"
+                ],
+                "summary": "Show an administrative success story",
+                "operationId": "cfd6db71fff5963fafb23bd1e2135321",
+                "parameters": [
+                    {
+                        "name": "story",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success story data"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Permission denied"
+                    },
+                    "404": {
+                        "description": "Story not found or outside scope"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Admin - Success Stories"
+                ],
+                "summary": "Replace editable success story fields",
+                "operationId": "c4a139a55f5b5bc68fc6d77076e91b86",
+                "parameters": [
+                    {
+                        "name": "story",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Story updated"
+                    },
+                    "403": {
+                        "description": "Permission denied"
+                    },
+                    "404": {
+                        "description": "Story not found or outside scope"
+                    },
+                    "422": {
+                        "description": "Invalid input or protected fields"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Admin - Success Stories"
+                ],
+                "summary": "Soft-delete a success story",
+                "operationId": "e3a84dd1c066743f6b9c84a0583169e0",
+                "parameters": [
+                    {
+                        "name": "story",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Story soft-deleted"
+                    },
+                    "403": {
+                        "description": "Permission denied"
+                    },
+                    "404": {
+                        "description": "Story not found or outside scope"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "patch": {
+                "tags": [
+                    "Admin - Success Stories"
+                ],
+                "summary": "Partially update editable success story fields",
+                "operationId": "da7c9ac02cabc5935cae1696f2c2cf36",
+                "parameters": [
+                    {
+                        "name": "story",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Story updated"
+                    },
+                    "403": {
+                        "description": "Permission denied"
+                    },
+                    "404": {
+                        "description": "Story not found or outside scope"
+                    },
+                    "422": {
+                        "description": "Invalid input or protected fields"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/admin/success-stories/{story}/consent": {
+            "patch": {
+                "tags": [
+                    "Admin - Success Stories"
+                ],
+                "summary": "Record or change success story consent",
+                "operationId": "af04cda683b5d8cb2d81ab36d8a4cdea",
+                "parameters": [
+                    {
+                        "name": "story",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "consent_status"
+                                ],
+                                "properties": {
+                                    "consent_status": {
+                                        "type": "string",
+                                        "enum": [
+                                            "granted",
+                                            "not_required",
+                                            "withdrawn"
+                                        ]
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Consent recorded"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Permission denied"
+                    },
+                    "404": {
+                        "description": "Story not found or outside scope"
+                    },
+                    "422": {
+                        "description": "Invalid consent value or combination"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/admin/success-stories/{story}/submit": {
+            "post": {
+                "tags": [
+                    "Admin - Success Stories"
+                ],
+                "summary": "Submit a draft for review",
+                "operationId": "c01b197c9249bcc53f8dbc0bf63c7c02",
+                "parameters": [
+                    {
+                        "name": "story",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Story submitted for review"
+                    },
+                    "403": {
+                        "description": "Permission denied"
+                    },
+                    "404": {
+                        "description": "Story not found or outside scope"
+                    },
+                    "422": {
+                        "description": "Invalid status transition"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/admin/success-stories/{story}/publish": {
+            "post": {
+                "tags": [
+                    "Admin - Success Stories"
+                ],
+                "summary": "Publish a story under review",
+                "operationId": "e72d91bc7bd498410f79856298d937d5",
+                "parameters": [
+                    {
+                        "name": "story",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Story published"
+                    },
+                    "403": {
+                        "description": "Permission denied or author attempted self-publication"
+                    },
+                    "404": {
+                        "description": "Story not found or outside scope"
+                    },
+                    "422": {
+                        "description": "Story not under review or consent invalid"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/admin/success-stories/{story}/archive": {
+            "post": {
+                "tags": [
+                    "Admin - Success Stories"
+                ],
+                "summary": "Archive a success story",
+                "operationId": "569d4063cc4937f609aa9b64fb8c38fd",
+                "parameters": [
+                    {
+                        "name": "story",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Story archived"
+                    },
+                    "403": {
+                        "description": "Permission denied"
+                    },
+                    "404": {
+                        "description": "Story not found or outside scope"
+                    },
+                    "422": {
+                        "description": "Story already archived"
                     }
                 },
                 "security": [
@@ -856,6 +2211,48 @@
                 }
             }
         },
+        "/v1/success-stories": {
+            "get": {
+                "tags": [
+                    "Success Stories"
+                ],
+                "summary": "List published success stories",
+                "operationId": "7e8a6c7d2613b54905cb3f0dc68c5b61",
+                "responses": {
+                    "200": {
+                        "description": "Published stories in requested language"
+                    }
+                }
+            }
+        },
+        "/v1/success-stories/{story}": {
+            "get": {
+                "tags": [
+                    "Success Stories"
+                ],
+                "summary": "Show a published success story",
+                "operationId": "2ca37e6638ceb2221cfbe5c07b5d6b36",
+                "parameters": [
+                    {
+                        "name": "story",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Published story in requested language"
+                    },
+                    "404": {
+                        "description": "Story not found or not published"
+                    }
+                }
+            }
+        },
         "/v1/me/account-type-requests": {
             "get": {
                 "tags": [
@@ -1100,6 +2497,191 @@
                     },
                     "422": {
                         "description": "فشل التحقق من المدخلات"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/me/notifications": {
+            "get": {
+                "tags": [
+                    "Notifications"
+                ],
+                "summary": "قائمة إشعاراتي",
+                "description": "الأحدث أولاً، مع فلتر unread وcategory.",
+                "operationId": "425b93deccb23458bcc9cc51f546ab00",
+                "parameters": [
+                    {
+                        "name": "unread",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    },
+                    {
+                        "name": "category",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "تم جلب الإشعارات"
+                    },
+                    "401": {
+                        "description": "غير مصرح"
+                    },
+                    "403": {
+                        "description": "لا تملك الصلاحية"
+                    },
+                    "422": {
+                        "description": "بيانات غير صالحة"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/me/notifications/unread-count": {
+            "get": {
+                "tags": [
+                    "Notifications"
+                ],
+                "summary": "عدد الإشعارات غير المقروءة",
+                "operationId": "fa09e559d5f37f7f61fccfe24feb4bbc",
+                "responses": {
+                    "200": {
+                        "description": "تم جلب العدد"
+                    },
+                    "401": {
+                        "description": "غير مصرح"
+                    },
+                    "403": {
+                        "description": "لا تملك الصلاحية"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/me/notifications/{id}/read": {
+            "patch": {
+                "tags": [
+                    "Notifications"
+                ],
+                "summary": "تعليم إشعار كمقروء",
+                "operationId": "0d4769e22992224a50c1c143410232fb",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "UUID الإشعار",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "تم تعليم الإشعار كمقروء"
+                    },
+                    "401": {
+                        "description": "غير مصرح"
+                    },
+                    "403": {
+                        "description": "لا تملك الصلاحية"
+                    },
+                    "404": {
+                        "description": "الإشعار غير موجود أو لا يخص المستخدم"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/me/notifications/read-all": {
+            "post": {
+                "tags": [
+                    "Notifications"
+                ],
+                "summary": "تعليم كل الإشعارات كمقروءة",
+                "operationId": "dcbec87fc78e5f93de5bd213fb484b75",
+                "responses": {
+                    "204": {
+                        "description": "تم تعليم الكل كمقروء"
+                    },
+                    "401": {
+                        "description": "غير مصرح"
+                    },
+                    "403": {
+                        "description": "لا تملك الصلاحية"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/me/notifications/{id}": {
+            "delete": {
+                "tags": [
+                    "Notifications"
+                ],
+                "summary": "حذف إشعار من قائمتي",
+                "operationId": "ca33a00c27972a62bb648cfc574aa567",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "UUID الإشعار",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "تم حذف الإشعار"
+                    },
+                    "401": {
+                        "description": "غير مصرح"
+                    },
+                    "403": {
+                        "description": "لا تملك الصلاحية"
+                    },
+                    "404": {
+                        "description": "الإشعار غير موجود أو لا يخص المستخدم"
                     }
                 },
                 "security": [
@@ -1405,6 +2987,61 @@
                 ]
             }
         },
+        "/v1/meta/countries": {
+            "get": {
+                "tags": [
+                    "Meta"
+                ],
+                "summary": "الدول النشطة",
+                "operationId": "metaCountriesIndex",
+                "responses": {
+                    "200": {
+                        "description": "قائمة الدول النشطة"
+                    }
+                }
+            }
+        },
+        "/v1/meta/countries/{country}/regions": {
+            "get": {
+                "tags": [
+                    "Meta"
+                ],
+                "summary": "المناطق النشطة التابعة لدولة",
+                "operationId": "metaCountryRegions",
+                "parameters": [
+                    {
+                        "name": "country",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "قائمة المناطق النشطة"
+                    },
+                    "404": {
+                        "description": "الدولة غير موجودة"
+                    }
+                }
+            }
+        },
+        "/v1/meta/languages": {
+            "get": {
+                "tags": [
+                    "Meta"
+                ],
+                "summary": "اللغات النشطة",
+                "operationId": "metaLanguagesIndex",
+                "responses": {
+                    "200": {
+                        "description": "قائمة اللغات النشطة"
+                    }
+                }
+            }
+        },
         "/v1/meta/translations/{lang}": {
             "get": {
                 "tags": [
@@ -1432,6 +3069,496 @@
                     }
                 }
             }
+        },
+        "/v1/organizations": {
+            "get": {
+                "tags": [
+                    "Organizations"
+                ],
+                "summary": "عرض المؤسسات مع البحث والفلاتر",
+                "description": "يعيد قائمة مؤسسات مرقّمة. الفلاتر المتاحة: type وstatus وcountry وregion وq وper_page.",
+                "operationId": "listOrganizations",
+                "parameters": [
+                    {
+                        "name": "type",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "educational",
+                                "training_center",
+                                "ngo",
+                                "employer",
+                                "donor",
+                                "government",
+                                "partner",
+                                "other"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "pending",
+                                "active",
+                                "suspended",
+                                "archived"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "country",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    },
+                    {
+                        "name": "region",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 3
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "تعليم",
+                            "maxLength": 150
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 15,
+                            "maximum": 100,
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "قائمة المؤسسات مع روابط وبيانات الترقيم",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "description": "عنصر من OrganizationResource",
+                                                "type": "object"
+                                            }
+                                        },
+                                        "links": {
+                                            "description": "روابط الترقيم",
+                                            "type": "object"
+                                        },
+                                        "meta": {
+                                            "description": "بيانات الترقيم",
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "التوكن مفقود أو غير صالح"
+                    },
+                    "403": {
+                        "description": "لا يملك المستخدم صلاحية عرض المؤسسات"
+                    },
+                    "422": {
+                        "description": "فشل التحقق من الفلاتر"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Organizations"
+                ],
+                "summary": "إنشاء مؤسسة",
+                "description": "تنشأ المؤسسة بحالة pending. لا يعيّن هذا الإصدار admin_user؛ ربط RoleAssignmentService ينتظر دمج B4 ومعرفة توقيعه الفعلي.",
+                "operationId": "createOrganization",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "name",
+                                    "type"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "required": [
+                                            "ar"
+                                        ],
+                                        "properties": {
+                                            "ar": {
+                                                "type": "string",
+                                                "example": "مؤسسة النور",
+                                                "maxLength": 255
+                                            },
+                                            "en": {
+                                                "type": "string",
+                                                "example": "Al Noor Foundation",
+                                                "nullable": true,
+                                                "maxLength": 255
+                                            }
+                                        },
+                                        "type": "object"
+                                    },
+                                    "type": {
+                                        "type": "string",
+                                        "example": "educational",
+                                        "enum": [
+                                            "educational",
+                                            "training_center",
+                                            "ngo",
+                                            "employer",
+                                            "donor",
+                                            "government",
+                                            "partner",
+                                            "other"
+                                        ]
+                                    },
+                                    "country_id": {
+                                        "type": "integer",
+                                        "example": 1,
+                                        "nullable": true
+                                    },
+                                    "region_id": {
+                                        "type": "integer",
+                                        "example": 3,
+                                        "nullable": true
+                                    },
+                                    "registration_number": {
+                                        "type": "string",
+                                        "example": "REG-2026-01",
+                                        "nullable": true,
+                                        "maxLength": 100
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "example": "info@example.org",
+                                        "nullable": true,
+                                        "maxLength": 255
+                                    },
+                                    "phone": {
+                                        "type": "string",
+                                        "example": "+963912345678",
+                                        "nullable": true,
+                                        "maxLength": 20
+                                    },
+                                    "website": {
+                                        "type": "string",
+                                        "format": "uri",
+                                        "example": "https://example.org",
+                                        "nullable": true,
+                                        "maxLength": 255
+                                    },
+                                    "address": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "maxLength": 5000
+                                    },
+                                    "logo_path": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "maxLength": 255
+                                    },
+                                    "description": {
+                                        "properties": {
+                                            "ar": {
+                                                "type": "string",
+                                                "nullable": true
+                                            },
+                                            "en": {
+                                                "type": "string",
+                                                "nullable": true
+                                            }
+                                        },
+                                        "type": "object",
+                                        "nullable": true
+                                    },
+                                    "settings": {
+                                        "type": "object",
+                                        "nullable": true,
+                                        "additionalProperties": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "تم إنشاء المؤسسة؛ تكون الحالة pending"
+                    },
+                    "401": {
+                        "description": "التوكن مفقود أو غير صالح"
+                    },
+                    "403": {
+                        "description": "لا يملك المستخدم صلاحية إنشاء مؤسسة"
+                    },
+                    "422": {
+                        "description": "فشل التحقق من المدخلات أو عدم تطابق الدولة والمنطقة"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/organizations/{organization}": {
+            "get": {
+                "tags": [
+                    "Organizations"
+                ],
+                "summary": "عرض مؤسسة واحدة",
+                "operationId": "showOrganization",
+                "parameters": [
+                    {
+                        "name": "organization",
+                        "in": "path",
+                        "description": "معرّف المؤسسة وفق Route Model Binding المستخدم في المشروع.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "بيانات المؤسسة من OrganizationResource"
+                    },
+                    "401": {
+                        "description": "التوكن مفقود أو غير صالح"
+                    },
+                    "403": {
+                        "description": "لا يملك المستخدم صلاحية عرض هذه المؤسسة"
+                    },
+                    "404": {
+                        "description": "المؤسسة غير موجودة"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "patch": {
+                "tags": [
+                    "Organizations"
+                ],
+                "summary": "تعديل بيانات مؤسسة",
+                "description": "جميع الحقول اختيارية للتعديل الجزئي. لا يقبل هذا المسار status أو slug أو verified_at أو verified_by.",
+                "operationId": "updateOrganization",
+                "parameters": [
+                    {
+                        "name": "organization",
+                        "in": "path",
+                        "description": "معرّف المؤسسة وفق Route Model Binding المستخدم في المشروع.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "name": {
+                                        "properties": {
+                                            "ar": {
+                                                "type": "string",
+                                                "maxLength": 255
+                                            },
+                                            "en": {
+                                                "type": "string",
+                                                "nullable": true,
+                                                "maxLength": 255
+                                            }
+                                        },
+                                        "type": "object"
+                                    },
+                                    "type": {
+                                        "type": "string",
+                                        "enum": [
+                                            "educational",
+                                            "training_center",
+                                            "ngo",
+                                            "employer",
+                                            "donor",
+                                            "government",
+                                            "partner",
+                                            "other"
+                                        ]
+                                    },
+                                    "country_id": {
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "region_id": {
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "registration_number": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "maxLength": 100
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "nullable": true,
+                                        "maxLength": 255
+                                    },
+                                    "phone": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "maxLength": 20
+                                    },
+                                    "website": {
+                                        "type": "string",
+                                        "format": "uri",
+                                        "nullable": true,
+                                        "maxLength": 255
+                                    },
+                                    "address": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "maxLength": 5000
+                                    },
+                                    "logo_path": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "maxLength": 255
+                                    },
+                                    "description": {
+                                        "properties": {
+                                            "ar": {
+                                                "type": "string",
+                                                "nullable": true
+                                            },
+                                            "en": {
+                                                "type": "string",
+                                                "nullable": true
+                                            }
+                                        },
+                                        "type": "object",
+                                        "nullable": true
+                                    },
+                                    "settings": {
+                                        "type": "object",
+                                        "nullable": true,
+                                        "additionalProperties": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "تم تحديث المؤسسة؛ يعاد OrganizationResource"
+                    },
+                    "401": {
+                        "description": "التوكن مفقود أو غير صالح"
+                    },
+                    "403": {
+                        "description": "لا يملك المستخدم صلاحية تعديل هذه المؤسسة"
+                    },
+                    "404": {
+                        "description": "المؤسسة غير موجودة"
+                    },
+                    "422": {
+                        "description": "فشل التحقق من المدخلات أو عدم تطابق الدولة والمنطقة"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/me/organizations": {
+            "get": {
+                "tags": [
+                    "Organizations"
+                ],
+                "summary": "عرض عضويات المؤسسات للمستخدم الحالي",
+                "description": "يعيد العضويات ذات الحالة active مرتبة تنازليًا حسب joined_at مع الترقيم.",
+                "operationId": "listMyOrganizations",
+                "responses": {
+                    "200": {
+                        "description": "قائمة عضويات المستخدم والمؤسسات المرتبطة بها",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "description": "عنصر من OrganizationMembershipResource",
+                                                "type": "object"
+                                            }
+                                        },
+                                        "links": {
+                                            "type": "object"
+                                        },
+                                        "meta": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "التوكن مفقود أو غير صالح"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
         }
     },
     "components": {
@@ -1445,8 +3572,24 @@
     },
     "tags": [
         {
+            "name": "Admin Geo",
+            "description": "Admin Geo"
+        },
+        {
             "name": "Admin - I18N",
             "description": "Admin - I18N"
+        },
+        {
+            "name": "Admin - Notifications",
+            "description": "Admin - Notifications"
+        },
+        {
+            "name": "Admin Organizations",
+            "description": "Admin Organizations"
+        },
+        {
+            "name": "Admin - Success Stories",
+            "description": "Admin - Success Stories"
         },
         {
             "name": "Admin - Users",
@@ -1457,12 +3600,20 @@
             "description": "Auth"
         },
         {
+            "name": "Success Stories",
+            "description": "Success Stories"
+        },
+        {
             "name": "Profile - Account Type Requests",
             "description": "Profile - Account Type Requests"
         },
         {
             "name": "Profile - Languages",
             "description": "Profile - Languages"
+        },
+        {
+            "name": "Notifications",
+            "description": "Notifications"
         },
         {
             "name": "Me",
@@ -1473,8 +3624,16 @@
             "description": "Profile"
         },
         {
+            "name": "Meta",
+            "description": "Meta"
+        },
+        {
             "name": "Meta - I18N",
             "description": "Meta - I18N"
+        },
+        {
+            "name": "Organizations",
+            "description": "Organizations"
         }
     ]
 }
