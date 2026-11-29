@@ -2349,6 +2349,197 @@
                 ]
             }
         },
+                "/v1/admin/account-type-requests": {
+            "get": {
+                "summary": "List account type requests in the current access scope",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "status",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "pending",
+                                "under_review",
+                                "approved",
+                                "rejected",
+                                "cancelled"
+                            ]
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "role",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "organization",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "region",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "per_page",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100,
+                            "default": 15
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Scoped paginated requests"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Missing permission"
+                    }
+                }
+            }
+        },
+        "/v1/admin/account-type-requests/{request}/start-review": {
+            "post": {
+                "summary": "Move pending request to under_review",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "request",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Review started"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Not authorized or outside scope"
+                    },
+                    "404": {
+                        "description": "Request not found"
+                    },
+                    "422": {
+                        "description": "Invalid current status"
+                    }
+                }
+            }
+        },
+        "/v1/admin/account-type-requests/{request}/decide": {
+            "post": {
+                "summary": "Approve or reject a request",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "request",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "oneOf": [
+                                    {
+                                        "type": "object",
+                                        "required": [
+                                            "decision"
+                                        ],
+                                        "properties": {
+                                            "decision": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "approve"
+                                                ]
+                                            },
+                                            "review_note": {
+                                                "type": "string",
+                                                "maxLength": 5000
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "type": "object",
+                                        "required": [
+                                            "decision",
+                                            "review_note"
+                                        ],
+                                        "properties": {
+                                            "decision": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "reject"
+                                                ]
+                                            },
+                                            "review_note": {
+                                                "type": "string",
+                                                "minLength": 1,
+                                                "maxLength": 5000
+                                            }
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Decision recorded"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Not authorized, outside scope, or self-review"
+                    },
+                    "404": {
+                        "description": "Request not found"
+                    },
+                    "422": {
+                        "description": "Invalid decision, state, or missing rejection note"
+                    }
+                }
+            }
+        },
         "/v1/me/languages": {
             "get": {
                 "tags": [
@@ -3565,6 +3756,7 @@
                 ]
             }
         }
+
     },
     "components": {
         "securitySchemes": {
