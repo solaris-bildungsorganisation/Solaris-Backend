@@ -11,10 +11,22 @@ use App\ReportExportStatus;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use OpenApi\Attributes as OA;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class ReportExportController extends Controller
 {
+    #[OA\Get(
+        path: '/v1/admin/report-exports',
+        summary: 'List my report export requests',
+        tags: ['Admin - Report Exports'],
+        security: [['bearerAuth' => []]],
+        responses: [
+            new OA\Response(response: 200, description: 'My export requests'),
+            new OA\Response(response: 401, description: 'Unauthenticated'),
+            new OA\Response(response: 403, description: 'Permission denied'),
+        ],
+    )]
     public function index(Request $request)
     {
         Gate::authorize('viewAny', ReportExport::class);
@@ -27,6 +39,27 @@ class ReportExportController extends Controller
         return ReportExportResource::collection($exports);
     }
 
+    #[OA\Post(
+        path: '/v1/admin/report-exports',
+        summary: 'Request a report export (users or organizations) as xlsx or csv',
+        tags: ['Admin - Report Exports'],
+        security: [['bearerAuth' => []]],
+        requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(
+            type: 'object',
+            required: ['report_key', 'format'],
+            properties: [
+                new OA\Property(property: 'report_key', type: 'string', enum: ['users', 'organizations']),
+                new OA\Property(property: 'format', type: 'string', enum: ['xlsx', 'csv']),
+                new OA\Property(property: 'filters', type: 'object'),
+            ],
+        )),
+        responses: [
+            new OA\Response(response: 202, description: 'Export queued'),
+            new OA\Response(response: 401, description: 'Unauthenticated'),
+            new OA\Response(response: 403, description: 'Permission denied or MFA required'),
+            new OA\Response(response: 422, description: 'Invalid input'),
+        ],
+    )]
     public function store(StoreReportExportRequest $request)
     {
         $data = $request->validated();
@@ -52,6 +85,18 @@ class ReportExportController extends Controller
             ->setStatusCode(202);
     }
 
+    #[OA\Get(
+        path: '/v1/admin/report-exports/{export}',
+        summary: 'Show one of my report export requests',
+        tags: ['Admin - Report Exports'],
+        security: [['bearerAuth' => []]],
+        parameters: [new OA\Parameter(name: 'export', in: 'path', required: true, schema: new OA\Schema(type: 'string', format: 'uuid'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Export details'),
+            new OA\Response(response: 401, description: 'Unauthenticated'),
+            new OA\Response(response: 404, description: 'Not found or not the owner'),
+        ],
+    )]
     public function show(Request $request, ReportExport $export)
     {
         $this->ensureOwner($request, $export);
@@ -59,6 +104,18 @@ class ReportExportController extends Controller
         return new ReportExportResource($export);
     }
 
+    #[OA\Get(
+        path: '/v1/admin/report-exports/{export}/download',
+        summary: 'Download a completed export file (owner only)',
+        tags: ['Admin - Report Exports'],
+        security: [['bearerAuth' => []]],
+        parameters: [new OA\Parameter(name: 'export', in: 'path', required: true, schema: new OA\Schema(type: 'string', format: 'uuid'))],
+        responses: [
+            new OA\Response(response: 200, description: 'File stream'),
+            new OA\Response(response: 401, description: 'Unauthenticated'),
+            new OA\Response(response: 404, description: 'Not found, expired, or not the owner'),
+        ],
+    )]
     public function download(Request $request, ReportExport $export): BinaryFileResponse
     {
         $this->ensureOwner($request, $export);
