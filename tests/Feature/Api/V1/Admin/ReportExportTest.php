@@ -4,6 +4,7 @@ namespace Tests\Feature\Api\V1\Admin;
 
 use App\Jobs\GenerateReportExport;
 use App\Models\AccessScope;
+use App\Models\Country;
 use App\Models\ReportExport;
 use App\Models\User;
 use App\Reports\ReportRegistry;
@@ -128,5 +129,65 @@ class ReportExportTest extends TestCase
             ->assertForbidden();
 
         Queue::assertNothingPushed();
+    }
+
+    public function test_job_generates_organizations_report(): void
+    {
+        $admin = $this->userWithRole('platform_admin');
+        $this->makeOrganization();
+
+        $export = ReportExport::create([
+            'user_id' => $admin->id,
+            'report_key' => 'organizations',
+            'format' => 'csv',
+            'filters' => [],
+        ]);
+
+        $this->actAs($admin);
+
+        (new GenerateReportExport($export))->handle(app(ReportRegistry::class));
+
+        $export->refresh();
+
+        $this->assertSame('completed', $export->status);
+        $this->assertGreaterThan(0, $export->row_count);
+
+        Storage::disk('local')->delete($export->file_path);
+    }
+
+    public function test_organizations_export_excludes_orgs_outside_admin_scope(): void
+    {
+        $this->markTestSkipped('Pending decision on passing scope to the queued job.');
+
+        $syria = Country::create([
+            'iso2' => 'SY',
+            'name' => ['ar' => 'سوريا', 'en' => 'Syria'],
+        ]);
+        $jordan = Country::create([
+            'iso2' => 'JO',
+            'name' => ['ar' => 'الأردن', 'en' => 'Jordan'],
+        ]);
+
+        $scope = AccessScope::forCountry($syria);
+        $admin = $this->userWithRole('program_officer', $scope, ['country_id' => $syria->id]);
+
+        $this->makeOrganization($syria);
+        $this->makeOrganization($jordan);
+
+        $export = ReportExport::create([
+            'user_id' => $admin->id,
+            'report_key' => 'organizations',
+            'format' => 'csv',
+            'filters' => [],
+        ]);
+
+        $this->actAs($admin, $scope);
+        (new GenerateReportExport($export))->handle(app(ReportRegistry::class));
+
+        $export->refresh();
+
+        $this->assertSame(1, $export->row_count);
+
+        Storage::disk('local')->delete($export->file_path);
     }
 }
