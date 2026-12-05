@@ -3,17 +3,22 @@
 namespace App\Http\Requests\Admin\Geo;
 
 use App\Models\UserRegionChange;
+use Illuminate\Auth\Access\Response;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 class ReviewRegionChangeRequest extends FormRequest
 {
-    public function authorize(): bool
+    public function authorize(): Response|bool
     {
         $change = $this->route('request');
 
-        return $change instanceof UserRegionChange
-            && ($this->user()?->can('review', $change) ?? false);
+        if (! $change instanceof UserRegionChange || $this->user() === null) {
+            return false;
+        }
+
+        return Gate::forUser($this->user())->inspect('review', $change);
     }
 
     public function rules(): array
