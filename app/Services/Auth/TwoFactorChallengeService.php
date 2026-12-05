@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\UserSession;
 use App\Services\SessionService;
 use Carbon\Carbon;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -25,6 +26,9 @@ class TwoFactorChallengeService
     public const LOCK_THRESHOLD = 5;
 
     public const LOCK_MINUTES = 15;
+
+    /** R04-08: مدة قفل معالجة التحدّي الواحد. */
+    private const COMPLETE_LOCK_SECONDS = 10;
 
     public function __construct(
         private readonly TwoFactorService $twoFactor,
@@ -55,10 +59,28 @@ class TwoFactorChallengeService
      * @return array{user: User, token: string, session: UserSession, method: string}
      *
      * @throws TwoFactorChallengeException 401 (تحدٍّ غير صالح/منتهٍ/خاطئ) · 403 (حساب غير نشط) · 423 (حساب مقفل)
+     *                                     · 409 challenge_in_progress (طلب متزامن على نفس التحدّي أو نفس المستخدم)
      */
     public function complete(string $challengeToken, ?string $code, ?string $recoveryCode, Request $request): array
     {
         $key = $this->key($challengeToken);
+
+        // R04-08: طلب واحد فقط يعالج نفس التحدّي في آن واحد؛ الطلب المتزامن يُرفض بدل أن يُصدر توكنًا ثانيًا.
+        $lock = Cache::lock($key.':lock', self::COMPLETE_LOCK_SECONDS);
+        if (! $lock->get()) {
+            $this->abort(409, 'challenge_in_progress', 'يجري التحقق من هذا التحدّي في طلب آخر. أعد المحاولة بعد لحظات.');
+        }
+
+        try {
+            return $this->completeLocked($key, $code, $recoveryCode, $request);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /** @return array{user: User, token: string, session: UserSession, method: string} */
+    private function completeLocked(string $key, ?string $code, ?string $recoveryCode, Request $request): array
+    {
         $payload = Cache::get($key);
         $user = $payload ? User::query()->find($payload['user_id']) : null;
 
@@ -66,6 +88,21 @@ class TwoFactorChallengeService
             $this->abort(401, 'challenge_invalid', 'رمز التحدّي غير صالح أو منتهي الصلاحية. سجّل الدخول من جديد.');
         }
 
+        // R04-08: تحدّيات المستخدم الواحد (ولو كانت مختلفة) تُعالج واحدًا تلو الآخر، فحالة القفل والعدّاد
+        // تُقرأ حديثة ولا يحصل تخمين متوازٍ عبر تحدّيات متعددة قبل أن يبدأ قفل الحساب.
+        try {
+            return Cache::lock("2fa:challenge_user:{$user->getKey()}", self::COMPLETE_LOCK_SECONDS)->block(
+                (int) config('solaris.two_factor.verify_lock_wait_seconds', 5),
+                fn () => $this->completeForUser($key, $payload, $user->refresh(), $code, $recoveryCode, $request),
+            );
+        } catch (LockTimeoutException) {
+            $this->abort(409, 'challenge_in_progress', 'يجري التحقق من تسجيل دخول آخر لهذا الحساب. أعد المحاولة بعد لحظات.');
+        }
+    }
+
+    /** @return array{user: User, token: string, session: UserSession, method: string} */
+    private function completeForUser(string $key, array $payload, User $user, ?string $code, ?string $recoveryCode, Request $request): array
+    {
         if ($user->locked_until?->isFuture()) {
             Cache::forget($key);
             $this->abort(423, 'account_locked', 'الحساب مقفل مؤقتاً بسبب محاولات دخول فاشلة.');
@@ -133,11 +170,28 @@ class TwoFactorChallengeService
         $max = (int) config('solaris.two_factor.challenge_max_attempts', 5);
 
         // الرموز الخاطئة ضمن محاولات قفل الحساب (نفس قاعدة /auth/login).
-        $user->failed_login_count = (int) $user->failed_login_count + 1;
-        if ($user->failed_login_count >= self::LOCK_THRESHOLD) {
-            $user->locked_until = now()->addMinutes(self::LOCK_MINUTES);
+        // R04-08: قراءة-زيادة-كتابة تحت قفل صف المستخدم، فلا تضيع زيادة بسبب طلب دخول متزامن.
+        [$user, $wasLocked] = DB::transaction(function () use ($user) {
+            $fresh = User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
+            $wasLocked = (bool) $fresh->locked_until?->isFuture();
+
+            $fresh->failed_login_count = (int) $fresh->failed_login_count + 1;
+            if ($fresh->failed_login_count >= self::LOCK_THRESHOLD && ! $wasLocked) {
+                $fresh->locked_until = now()->addMinutes(self::LOCK_MINUTES);
+            }
+            $fresh->save();
+
+            return [$fresh, $wasLocked];
+        });
+
+        // حدث lockout في auth_events عند بدء القفل من مسار التحدّي (FR-AUTH-026 — تقرأه شاشة الأمان SEC-06).
+        if (! $wasLocked && $user->locked_until?->isFuture()) {
+            $this->twoFactor->recordEvent($user, 'lockout', [
+                'source' => 'two_factor_challenge',
+                'failed_login_count' => (int) $user->failed_login_count,
+                'locked_until' => $user->locked_until->toIso8601String(),
+            ]);
         }
-        $user->save();
 
         $exhausted = $attempts >= $max || $user->locked_until?->isFuture();
 

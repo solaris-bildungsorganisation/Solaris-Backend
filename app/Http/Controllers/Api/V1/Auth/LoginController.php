@@ -8,7 +8,10 @@ use App\Models\User;
 use App\Services\Auth\TwoFactorChallengeService;
 use App\Services\Auth\TwoFactorService;
 use App\Services\SessionService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use OpenApi\Attributes as OA;
 
 class LoginController extends Controller
@@ -60,9 +63,9 @@ class LoginController extends Controller
                     ]),
                 ]),
             ),
-            new OA\Response(response: 423, description: 'الحساب مقفل مؤقتًا (5 محاولات فاشلة: كلمة مرور أو رمز 2FA)'),
-            new OA\Response(response: 401, description: 'بيانات الدخول غير صحيحة'),
-            new OA\Response(response: 403, description: 'الحساب غير نشط'),
+            new OA\Response(response: 401, description: 'بيانات الدخول غير صحيحة — رد موحّد (نفس الرسالة) لحساب غير موجود أو كلمة مرور خاطئة أو حساب مقفل مؤقتًا بعد 5 محاولات فاشلة (كلمة مرور أو رمز 2FA)؛ أثناء القفل يُرفض الدخول حتى بكلمة مرور صحيحة (R04-06)'),
+            new OA\Response(response: 403, description: 'الحساب غير نشط — يُعاد فقط بعد التحقق من صحة كلمة المرور (R04-06)'),
+            new OA\Response(response: 429, description: 'محاولات كثيرة (rate limit)'),
             new OA\Response(response: 422, description: 'فشل التحقق من المدخلات'),
         ]
     )]
@@ -76,16 +79,19 @@ class LoginController extends Controller
                     ->orWhere('phone', $identifier);
             })
             ->first();
+
+        // R04-06: لا رد يكشف وجود الحساب أو قفله أو حالته قبل إثبات بيانات الاعتماد.
+        // كلمة المرور تُفحص مرة واحدة دائمًا (بـ hash وهمي إن لم يوجد الحساب) لتقارب زمن الاستجابة.
+        $passwordValid = Hash::check($data['password'], $user?->password ?: $this->dummyPasswordHash());
+
         if (! $user) {
-            return response()->json([
-                'message' => 'بيانات الدخول غير صحيحة.',
-            ], 401);
+            return $this->invalidCredentials();
         }
 
+        // مقفل: نفس رد البيانات الخاطئة أيًّا كانت كلمة المرور، دون عدّ ولا تمديد للقفل،
+        // ودون توكن أو تحدّي 2FA — فلا يصبح الرد مؤشرًا على صحة كلمة المرور أثناء القفل.
         if ($user->locked_until?->isFuture()) {
-            return response()->json([
-                'message' => 'الحساب مقفل مؤقتاً بسبب محاولات دخول فاشلة.',
-            ], 423);
+            return $this->invalidCredentials();
         }
 
         // انتهت مدة القفل: إعادة العداد إلى الصفر قبل فحص كلمة المرور.
@@ -96,13 +102,7 @@ class LoginController extends Controller
             ])->save();
         }
 
-        if ($user->status !== 'active') {
-            return response()->json([
-                'message' => 'الحساب غير مفعل أو غير متاح لتسجيل الدخول.',
-            ], 403);
-        }
-
-        if (! Hash::check($data['password'], $user->password)) {
+        if (! $passwordValid) {
             $user->failed_login_count++;
 
             if ($user->failed_login_count >= 5) {
@@ -111,9 +111,14 @@ class LoginController extends Controller
 
             $user->save();
 
+            return $this->invalidCredentials();
+        }
+
+        // R04-06: الحالة تُكشف لصاحب بيانات الاعتماد الصحيحة فقط.
+        if ($user->status !== 'active') {
             return response()->json([
-                'message' => 'بيانات الدخول غير صحيحة.',
-            ], 401);
+                'message' => 'الحساب غير مفعل أو غير متاح لتسجيل الدخول.',
+            ], 403);
         }
 
         // K2: 2FA مفعّل → لا توكن بكلمة المرور وحدها؛ challenge_token يُكمَل عبر POST /auth/2fa/challenge.
@@ -160,5 +165,28 @@ class LoginController extends Controller
                 'phone' => $user->phone,
             ],
         ]);
+    }
+
+    /** R04-06: الرد الموحّد لكل فشل قبل إثبات بيانات الاعتماد. */
+    private function invalidCredentials(): JsonResponse
+    {
+        return response()->json([
+            'message' => 'بيانات الدخول غير صحيحة.',
+        ], 401);
+    }
+
+    /**
+     * R04-06: hash لقيمة عشوائية بنفس خوارزمية وكلفة كلمات المرور الحالية، يُحسب مرة واحدة ويُخزَّن،
+     * حتى يأخذ فحص حساب غير موجود زمنًا مقاربًا لفحص حساب موجود.
+     */
+    private function dummyPasswordHash(): string
+    {
+        $driver = (string) config('hashing.driver', 'bcrypt');
+        $cost = (string) config("hashing.{$driver}.rounds", config("hashing.{$driver}.memory", ''));
+
+        return Cache::rememberForever(
+            "auth:login:dummy_password_hash:{$driver}:{$cost}",
+            fn () => Hash::make(Str::random(40)),
+        );
     }
 }
