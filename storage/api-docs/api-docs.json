@@ -1123,6 +1123,426 @@
                 ]
             }
         },
+        "/v1/admin/security/events": {
+            "get": {
+                "tags": [
+                    "Admin - Security Monitoring"
+                ],
+                "summary": "سجل أحداث المصادقة",
+                "description": "أحداث auth_events ضمن نطاق المسؤول (auth_events.view). الأحداث التي لا ترتبط بمستخدم (معرّف غير موجود) تظهر للنطاق العام فقط. لا تُعرض بيانات دخول خام؛ identifier_hash هو HMAC-SHA256.",
+                "operationId": "adminSecurityEventsIndex",
+                "parameters": [
+                    {
+                        "name": "event",
+                        "in": "query",
+                        "description": "نوع الحدث",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "login_succeeded",
+                                "login_failed",
+                                "lockout",
+                                "unlocked",
+                                "password_reset_requested",
+                                "password_reset_completed",
+                                "password_changed",
+                                "mfa_enabled",
+                                "mfa_disabled",
+                                "mfa_failed",
+                                "mfa_step_up_verified",
+                                "mfa_recovery_code_used",
+                                "mfa_recovery_codes_regenerated",
+                                "mfa_challenge_passed",
+                                "mfa_challenge_failed",
+                                "mfa_attempts_exceeded"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "user",
+                        "in": "query",
+                        "description": "UUID المستخدم",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "ip",
+                        "in": "query",
+                        "description": "عنوان IP",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "203.0.113.10"
+                        }
+                    },
+                    {
+                        "name": "from",
+                        "in": "query",
+                        "description": "من تاريخ/وقت",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "to",
+                        "in": "query",
+                        "description": "إلى تاريخ/وقت (≥ from)",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 25,
+                            "maximum": 100,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 1,
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "صفحة من الأحداث",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "properties": {
+                                                    "event": {
+                                                        "type": "string",
+                                                        "example": "login_failed"
+                                                    },
+                                                    "user": {
+                                                        "properties": {
+                                                            "uuid": {
+                                                                "type": "string",
+                                                                "format": "uuid"
+                                                            },
+                                                            "display_name": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "type": "object",
+                                                        "nullable": true
+                                                    },
+                                                    "identifier_hash": {
+                                                        "type": "string",
+                                                        "example": "9f2c…",
+                                                        "nullable": true
+                                                    },
+                                                    "ip_address": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                    },
+                                                    "user_agent": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                    },
+                                                    "metadata": {
+                                                        "type": "object",
+                                                        "example": {
+                                                            "reason": "invalid_password"
+                                                        }
+                                                    },
+                                                    "created_at": {
+                                                        "type": "string",
+                                                        "format": "date-time"
+                                                    }
+                                                },
+                                                "type": "object"
+                                            }
+                                        },
+                                        "links": {
+                                            "type": "object"
+                                        },
+                                        "meta": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "غير مصادق"
+                    },
+                    "403": {
+                        "description": "لا توجد صلاحية auth_events.view"
+                    },
+                    "422": {
+                        "description": "فلاتر غير صحيحة"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/admin/security/summary": {
+            "get": {
+                "tags": [
+                    "Admin - Security Monitoring"
+                ],
+                "summary": "ملخص أمني لآخر 24 ساعة",
+                "description": "محاولات فاشلة، حالات قفل، فك قفل، دخول ناجح، الحسابات المقفلة الآن، وأكثر 10 عناوين IP فشلًا — ضمن نطاق المسؤول. مخزّن مؤقتًا 60 ثانية بمفتاح مستقل لكل مجموعة نطاقات.",
+                "operationId": "adminSecuritySummary",
+                "responses": {
+                    "200": {
+                        "description": "الملخص",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "properties": {
+                                                "window_hours": {
+                                                    "type": "integer",
+                                                    "example": 24
+                                                },
+                                                "cards": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "properties": {
+                                                            "key": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "failed_attempts",
+                                                                    "failed_password_attempts",
+                                                                    "failed_two_factor_attempts",
+                                                                    "lockouts",
+                                                                    "unlocks",
+                                                                    "successful_logins",
+                                                                    "locked_accounts_now"
+                                                                ]
+                                                            },
+                                                            "value": {
+                                                                "type": "integer",
+                                                                "example": 3
+                                                            }
+                                                        },
+                                                        "type": "object"
+                                                    }
+                                                },
+                                                "top_failed_ips": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "properties": {
+                                                            "ip_address": {
+                                                                "type": "string",
+                                                                "example": "203.0.113.10"
+                                                            },
+                                                            "failures": {
+                                                                "type": "integer",
+                                                                "example": 7
+                                                            }
+                                                        },
+                                                        "type": "object"
+                                                    }
+                                                },
+                                                "generated_at": {
+                                                    "type": "string",
+                                                    "format": "date-time"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "غير مصادق"
+                    },
+                    "403": {
+                        "description": "لا توجد صلاحية auth_events.view"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/admin/security/locked-accounts": {
+            "get": {
+                "tags": [
+                    "Admin - Security Monitoring"
+                ],
+                "summary": "الحسابات المقفلة حاليًا",
+                "description": "المستخدمون ضمن نطاق المسؤول الذين locked_until لديهم في المستقبل.",
+                "operationId": "adminSecurityLockedAccounts",
+                "parameters": [
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 25,
+                            "maximum": 100,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 1,
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "صفحة من الحسابات المقفلة",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/LockedAccount"
+                                            }
+                                        },
+                                        "links": {
+                                            "type": "object"
+                                        },
+                                        "meta": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "غير مصادق"
+                    },
+                    "403": {
+                        "description": "لا توجد صلاحية auth_events.view"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/admin/users/{user}/unlock": {
+            "post": {
+                "tags": [
+                    "Admin - Security Monitoring"
+                ],
+                "summary": "فك قفل حساب",
+                "description": "يصفّر locked_until و failed_login_count. يتطلب users.update_status ضمن النطاق، وتحققًا إضافيًا MFA (step-up)، ولا يُسمح على الحساب نفسه ولا على رتبة مساوية أو أعلى. السبب إلزامي ويُحفظ في activity_log، ويُسجَّل حدث unlocked في auth_events.",
+                "operationId": "adminUsersUnlock",
+                "parameters": [
+                    {
+                        "name": "user",
+                        "in": "path",
+                        "description": "UUID المستخدم",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "reason"
+                                ],
+                                "properties": {
+                                    "reason": {
+                                        "type": "string",
+                                        "example": "تم التحقق من هوية المستخدم عبر الدعم الفني",
+                                        "maxLength": 500,
+                                        "minLength": 3
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "تم فك القفل",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/LockedAccount"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "غير مصادق"
+                    },
+                    "403": {
+                        "description": "لا صلاحية، أو الحساب نفسه، أو رتبة مساوية/أعلى، أو MFA غير مؤكد"
+                    },
+                    "404": {
+                        "description": "المستخدم غير موجود أو خارج النطاق"
+                    },
+                    "409": {
+                        "description": "الحساب غير مقفل"
+                    },
+                    "422": {
+                        "description": "السبب مفقود أو غير صالح"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/v1/admin/success-stories": {
             "get": {
                 "tags": [
@@ -3857,6 +4277,39 @@
         }
     },
     "components": {
+        "schemas": {
+            "LockedAccount": {
+                "properties": {
+                    "uuid": {
+                        "description": "SEC-06 — حساب مقفل (أو نتيجة فك القفل). بلا بريد/هاتف: المعرّف العام uuid فقط.",
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "display_name": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string",
+                        "example": "active"
+                    },
+                    "failed_login_count": {
+                        "type": "integer",
+                        "example": 5
+                    },
+                    "locked_until": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "last_login_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            }
+        },
         "securitySchemes": {
             "bearerAuth": {
                 "type": "http",
@@ -3881,6 +4334,10 @@
         {
             "name": "Admin Organizations",
             "description": "Admin Organizations"
+        },
+        {
+            "name": "Admin - Security Monitoring",
+            "description": "Admin - Security Monitoring"
         },
         {
             "name": "Admin - Success Stories",
