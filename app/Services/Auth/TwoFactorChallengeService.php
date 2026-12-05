@@ -151,6 +151,8 @@ class TwoFactorChallengeService
         $this->stepUp->markSession($session);
 
         $this->twoFactor->recordEvent($user, 'mfa_challenge_passed', ['method' => $method], $session->getKey());
+        // SEC-06: اكتملت المصادقة (كلمة المرور + 2FA) — الآن فقط يُكتب login_succeeded.
+        app(AuthEventRecorder::class)->loginSucceeded($user, $session, $method, $request);
 
         if ($isNewDevice) {
             $this->sessions->notifyNewLogin($user);

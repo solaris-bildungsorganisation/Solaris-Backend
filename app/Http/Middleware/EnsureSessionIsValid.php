@@ -29,8 +29,6 @@ class EnsureSessionIsValid
 
             return response()->json(['message' => 'Unauthenticated.'], 401);
         }
-        
-
         // تحديث مرة بالدقيقة كحد أقصى
         if (! $session->last_activity_at || $session->last_activity_at->diffInSeconds(now()) >= 60) {
             $session->forceFill(['last_activity_at' => now()])->save();

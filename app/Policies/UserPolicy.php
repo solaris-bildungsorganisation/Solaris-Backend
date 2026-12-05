@@ -60,6 +60,15 @@ class UserPolicy
         return $this->sensitiveAction($user, $target, 'users.update_status');
     }
 
+    /**
+     * SEC-06: فك قفل حساب (POST /admin/users/{user}/unlock) — users.update_status (S، MFA).
+     * نفس قواعد تغيير الحالة: لا على النفس، ولا خارج النطاق، ولا على رتبة مساوية أو أعلى، ومع حارس MFA.
+     */
+    public function unlock(User $user, User $target): Response
+    {
+        return $this->sensitiveAction($user, $target, 'users.update_status');
+    }
+
     public function restore(User $user, User $target): Response
     {
         return $this->sensitiveAction($user, $target, 'users.restore');
