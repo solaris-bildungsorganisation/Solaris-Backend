@@ -141,6 +141,7 @@ class TwoFactorController extends Controller
             new OA\Response(response: 409, description: 'التحقق الثنائي غير مفعّل'),
             new OA\Response(response: 422, description: 'كلمة المرور أو الرمز غير صحيح'),
             new OA\Response(response: 429, description: 'محاولات كثيرة'),
+            new OA\Response(response: 401, description: 'code = mfa_attempts_exceeded — بعد 5 رموز خاطئة في نفس الجلسة (أو 10 للمستخدم عبر كل جلساته خلال 15 دقيقة) تُنهى الجلسة الحالية ويلزم تسجيل الدخول من جديد (R04-05)'),
         ],
     )]
     public function regenerateRecoveryCodes(TwoFactorSensitiveActionRequest $request): JsonResponse
@@ -173,7 +174,7 @@ class TwoFactorController extends Controller
                     'expires_in' => 900,
                 ]]),
             ),
-            new OA\Response(response: 401, description: 'التوكن مفقود أو غير صالح'),
+            new OA\Response(response: 401, description: 'التوكن مفقود أو غير صالح، أو code = mfa_attempts_exceeded — بعد 5 رموز خاطئة في نفس الجلسة (أو 10 للمستخدم عبر كل جلساته خلال 15 دقيقة) تُنهى الجلسة الحالية ويلزم تسجيل الدخول من جديد (R04-05)'),
             new OA\Response(response: 403, description: 'لا صلاحية'),
             new OA\Response(response: 409, description: 'التحقق الثنائي غير مفعّل'),
             new OA\Response(response: 422, description: 'رمز غير صحيح أو مستخدم مسبقًا'),
@@ -211,6 +212,7 @@ class TwoFactorController extends Controller
             new OA\Response(response: 409, description: 'التحقق الثنائي غير مفعّل'),
             new OA\Response(response: 422, description: 'كلمة المرور أو الرمز غير صحيح'),
             new OA\Response(response: 429, description: 'محاولات كثيرة'),
+            new OA\Response(response: 401, description: 'code = mfa_attempts_exceeded — بعد 5 رموز خاطئة في نفس الجلسة (أو 10 للمستخدم عبر كل جلساته خلال 15 دقيقة) تُنهى الجلسة الحالية ويلزم تسجيل الدخول من جديد (R04-05)'),
         ],
     )]
     public function destroy(TwoFactorSensitiveActionRequest $request): Response

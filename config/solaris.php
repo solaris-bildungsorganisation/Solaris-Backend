@@ -49,6 +49,8 @@ return [
         'recovery_codes' => 8,
         'challenge_ttl_minutes' => 5,
         'challenge_max_attempts' => 5,
+        // R04-08: how long a concurrent verification of the same user waits for the per-user lock before failing closed.
+        'verify_lock_wait_seconds' => 5,
     ],
 
     'region_policy_keys' => [
