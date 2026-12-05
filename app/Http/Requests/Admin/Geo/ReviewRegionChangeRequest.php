@@ -2,28 +2,25 @@
 
 namespace App\Http\Requests\Admin\Geo;
 
-use Illuminate\Contracts\Validation\ValidationRule;
+use App\Models\UserRegionChange;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class ReviewRegionChangeRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
     public function authorize(): bool
     {
-        return false;
+        $change = $this->route('request');
+
+        return $change instanceof UserRegionChange
+            && ($this->user()?->can('review', $change) ?? false);
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, ValidationRule|array<mixed>|string>
-     */
     public function rules(): array
     {
         return [
-            //
+            'decision' => ['required', Rule::in(['approve', 'reject'])],
+            'notes' => ['required_if:decision,reject', 'nullable', 'string', 'max:2000'],
         ];
     }
 }
