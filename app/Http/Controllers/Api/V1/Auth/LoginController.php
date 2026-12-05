@@ -1,10 +1,17 @@
 <?php
+
 namespace App\Http\Controllers\Api\V1\Auth;
+
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Models\User;
+use App\Services\Auth\TwoFactorChallengeService;
+use App\Services\Auth\TwoFactorService;
 use App\Services\SessionService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use OpenApi\Attributes as OA;
 
 class LoginController extends Controller
@@ -40,9 +47,25 @@ class LoginController extends Controller
             ]
         ),
         responses: [
-            new OA\Response(response: 200, description: 'نجاح؛ تشمل الاستجابة access_token'),
-            new OA\Response(response: 401, description: 'بيانات الدخول غير صحيحة'),
-            new OA\Response(response: 403, description: 'الحساب غير نشط'),
+            new OA\Response(
+                response: 200,
+                description: 'نجاح. شكلان للاستجابة: (1) بدون 2FA: access_token مباشرة. (2) مع 2FA مفعّل (K2): two_factor_required + challenge_token (صالح 5 دقائق) بدل التوكن — أكمِل عبر POST /v1/auth/2fa/challenge.',
+                content: new OA\JsonContent(examples: [
+                    new OA\Examples(example: 'token', summary: 'بدون 2FA', value: [
+                        'message' => '.تم تسجيل الدخول بنجاح', 'token_type' => 'Bearer', 'access_token' => '1|abc...',
+                        'data' => ['uuid' => '9b1c...', 'first_name' => 'Ahmad', 'last_name' => 'Ali', 'display_name' => 'Ahmad Ali', 'email' => 'user@example.com', 'phone' => null],
+                    ]),
+                    new OA\Examples(example: 'two_factor', summary: '2FA مفعّل', value: [
+                        'message' => 'أدخل رمز التحقق الثنائي لإكمال تسجيل الدخول.',
+                        'two_factor_required' => true,
+                        'challenge_token' => 'kQ3x...(64 حرفًا)',
+                        'expires_in' => 300,
+                    ]),
+                ]),
+            ),
+            new OA\Response(response: 401, description: 'بيانات الدخول غير صحيحة — رد موحّد (نفس الرسالة) لحساب غير موجود أو كلمة مرور خاطئة أو حساب مقفل مؤقتًا بعد 5 محاولات فاشلة (كلمة مرور أو رمز 2FA)؛ أثناء القفل يُرفض الدخول حتى بكلمة مرور صحيحة (R04-06)'),
+            new OA\Response(response: 403, description: 'الحساب غير نشط — يُعاد فقط بعد التحقق من صحة كلمة المرور (R04-06)'),
+            new OA\Response(response: 429, description: 'محاولات كثيرة (rate limit)'),
             new OA\Response(response: 422, description: 'فشل التحقق من المدخلات'),
         ]
     )]
@@ -56,52 +79,77 @@ class LoginController extends Controller
                     ->orWhere('phone', $identifier);
             })
             ->first();
-      if (! $user) {
-    return response()->json([
-        'message' => 'بيانات الدخول غير صحيحة.',
-    ], 401);
-}
 
-if ($user->locked_until?->isFuture()) {
-    return response()->json([
-        'message' => 'الحساب مقفل مؤقتاً بسبب محاولات دخول فاشلة.',
-    ], 423);
-}
+        // R04-06: لا رد يكشف وجود الحساب أو قفله أو حالته قبل إثبات بيانات الاعتماد.
+        // كلمة المرور تُفحص مرة واحدة دائمًا (بـ hash وهمي إن لم يوجد الحساب) لتقارب زمن الاستجابة.
+        $passwordValid = Hash::check($data['password'], $user?->password ?: $this->dummyPasswordHash());
 
-// انتهت مدة القفل: إعادة العداد إلى الصفر قبل فحص كلمة المرور.
-if ($user->locked_until !== null) {
-    $user->forceFill([
-        'failed_login_count' => 0,
-        'locked_until' => null,
-    ])->save();
-}
+        if (! $user) {
+            return $this->invalidCredentials();
+        }
 
-if ($user->status !== 'active') {
-    return response()->json([
-        'message' => 'الحساب غير مفعل أو غير متاح لتسجيل الدخول.',
-    ], 403);
-}
+        // مقفل: نفس رد البيانات الخاطئة أيًّا كانت كلمة المرور، دون عدّ ولا تمديد للقفل،
+        // ودون توكن أو تحدّي 2FA — فلا يصبح الرد مؤشرًا على صحة كلمة المرور أثناء القفل.
+        if ($user->locked_until?->isFuture()) {
+            return $this->invalidCredentials();
+        }
 
-if (! Hash::check($data['password'], $user->password)) {
-    $user->failed_login_count++;
+        // انتهت مدة القفل: إعادة العداد إلى الصفر قبل فحص كلمة المرور.
+        if ($user->locked_until !== null) {
+            $user->forceFill([
+                'failed_login_count' => 0,
+                'locked_until' => null,
+            ])->save();
+        }
 
-    if ($user->failed_login_count >= 5) {
-        $user->locked_until = now()->addMinutes(15);
-    }
+        if (! $passwordValid) {
+            $user->failed_login_count++;
 
-    $user->save();
+            if ($user->failed_login_count >= 5) {
+                $user->locked_until = now()->addMinutes(15);
+            }
 
-    return response()->json([
-        'message' => 'بيانات الدخول غير صحيحة.',
-    ], 401);
-}
+            $user->save();
+
+            return $this->invalidCredentials();
+        }
+
+        // R04-06: الحالة تُكشف لصاحب بيانات الاعتماد الصحيحة فقط.
+        if ($user->status !== 'active') {
+            return response()->json([
+                'message' => 'الحساب غير مفعل أو غير متاح لتسجيل الدخول.',
+            ], 403);
+        }
+
+        // K2: 2FA مفعّل → لا توكن بكلمة المرور وحدها؛ challenge_token يُكمَل عبر POST /auth/2fa/challenge.
+        // عدّاد المحاولات الفاشلة لا يُصفَّر هنا: الرموز الخاطئة في التحدّي تُحسب ضمن قفل الحساب.
+        if (app(TwoFactorService::class)->isEnabled($user)) {
+            $challenges = app(TwoFactorChallengeService::class);
+
+            return response()->json([
+                'message' => 'أدخل رمز التحقق الثنائي لإكمال تسجيل الدخول.',
+                'two_factor_required' => true,
+                'challenge_token' => $challenges->issue($user, $request),
+                'expires_in' => $challenges->ttlMinutes() * 60,
+            ]);
+        }
+
         $user->failed_login_count = 0;
         $user->locked_until = null;
         $user->last_login_at = now();
-        $user->last_login_ip = request()->ip();
+        $user->last_login_ip = $request->ip();
         $user->save();
+
+        $sessions = app(SessionService::class);
+        $isNewDevice = $sessions->isNewDevice($user, $request);
+
         $newToken = $user->createToken('api');
-        app(SessionService::class)->start($user, $newToken, $request);
+        $sessions->start($user, $newToken, $request);
+
+        if ($isNewDevice) {
+            $sessions->notifyNewLogin($user);
+        }
+
         $token = $newToken->plainTextToken;
 
         return response()->json([
@@ -117,5 +165,28 @@ if (! Hash::check($data['password'], $user->password)) {
                 'phone' => $user->phone,
             ],
         ]);
+    }
+
+    /** R04-06: الرد الموحّد لكل فشل قبل إثبات بيانات الاعتماد. */
+    private function invalidCredentials(): JsonResponse
+    {
+        return response()->json([
+            'message' => 'بيانات الدخول غير صحيحة.',
+        ], 401);
+    }
+
+    /**
+     * R04-06: hash لقيمة عشوائية بنفس خوارزمية وكلفة كلمات المرور الحالية، يُحسب مرة واحدة ويُخزَّن،
+     * حتى يأخذ فحص حساب غير موجود زمنًا مقاربًا لفحص حساب موجود.
+     */
+    private function dummyPasswordHash(): string
+    {
+        $driver = (string) config('hashing.driver', 'bcrypt');
+        $cost = (string) config("hashing.{$driver}.rounds", config("hashing.{$driver}.memory", ''));
+
+        return Cache::rememberForever(
+            "auth:login:dummy_password_hash:{$driver}:{$cost}",
+            fn () => Hash::make(Str::random(40)),
+        );
     }
 }
