@@ -16,7 +16,7 @@ use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
-
+use Illuminate\Notifications\ChannelManager;
 class AppServiceProvider extends ServiceProvider
 {
     /**
