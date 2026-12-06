@@ -14,6 +14,13 @@ class MetricSnapshotResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        return parent::toArray($request);
+        return [
+            'metric_key' => $this['metric_key'],
+            'period_type' => $this['period_type'],
+            'aggregation' => $this['aggregation'],
+            'scope' => $this['scope'],
+            'dimensions' => $this['dimensions'],
+            'series' => $this['series'],
+        ];
     }
 }

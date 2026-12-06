@@ -344,6 +344,215 @@
                 ]
             }
         },
+        "/v1/admin/metrics": {
+            "get": {
+                "tags": [
+                    "Admin - Metrics"
+                ],
+                "summary": "Read metric snapshots",
+                "description": "Requires the metrics.view permission. Country and region scopes are limited to the caller’s authorized scope.",
+                "operationId": "adminMetricsIndex",
+                "parameters": [
+                    {
+                        "name": "keys[]",
+                        "in": "query",
+                        "description": "Wave 1 metric keys.",
+                        "required": true,
+                        "style": "form",
+                        "explode": true,
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "users.active",
+                                    "users.registered",
+                                    "users.by_status",
+                                    "users.by_context",
+                                    "orgs.active",
+                                    "orgs.by_type",
+                                    "account_requests.pending"
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "name": "period",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "day",
+                                "week",
+                                "month"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "from",
+                        "in": "query",
+                        "description": "Inclusive Y-m-d date. Defaults to one year before to; range is at most one year.",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "to",
+                        "in": "query",
+                        "description": "Inclusive Y-m-d date; defaults to yesterday. Range is at most one year.",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "country",
+                        "in": "query",
+                        "description": "Country ID.",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "region",
+                        "in": "query",
+                        "description": "Region ID.",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "organization",
+                        "in": "query",
+                        "description": "Organization ID.",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Metric time series and effective date and scope metadata.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "properties": {
+                                                    "metric_key": {
+                                                        "type": "string"
+                                                    },
+                                                    "period_type": {
+                                                        "type": "string"
+                                                    },
+                                                    "aggregation": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "sum",
+                                                            "last"
+                                                        ]
+                                                    },
+                                                    "scope": {
+                                                        "description": "country_id, region_id and organization_id (integer or null).",
+                                                        "type": "object"
+                                                    },
+                                                    "dimensions": {
+                                                        "type": "object",
+                                                        "additionalProperties": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "series": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "properties": {
+                                                                "period_start": {
+                                                                    "type": "string",
+                                                                    "format": "date"
+                                                                },
+                                                                "period_end": {
+                                                                    "type": "string",
+                                                                    "format": "date"
+                                                                },
+                                                                "snapshot_date": {
+                                                                    "type": "string",
+                                                                    "format": "date"
+                                                                },
+                                                                "value": {
+                                                                    "type": "string",
+                                                                    "example": "12.0000"
+                                                                }
+                                                            },
+                                                            "type": "object"
+                                                        }
+                                                    }
+                                                },
+                                                "type": "object"
+                                            }
+                                        },
+                                        "meta": {
+                                            "properties": {
+                                                "period": {
+                                                    "type": "string"
+                                                },
+                                                "from": {
+                                                    "type": "string",
+                                                    "format": "date"
+                                                },
+                                                "to": {
+                                                    "type": "string",
+                                                    "format": "date"
+                                                },
+                                                "source_period_type": {
+                                                    "type": "string",
+                                                    "example": "day"
+                                                },
+                                                "scope": {
+                                                    "description": "country_id, region_id and organization_id (integer or null).",
+                                                    "type": "object"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated."
+                    },
+                    "403": {
+                        "description": "Missing metrics.view permission or requested scope is outside the caller’s authorization."
+                    },
+                    "422": {
+                        "description": "Invalid metric key, date range, or scope filter."
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/v1/admin/notification-templates": {
             "get": {
                 "tags": [
@@ -4326,6 +4535,10 @@
         {
             "name": "Admin Geo",
             "description": "Admin Geo"
+        },
+        {
+            "name": "Admin - Metrics",
+            "description": "Admin - Metrics"
         },
         {
             "name": "Admin - Notifications",
