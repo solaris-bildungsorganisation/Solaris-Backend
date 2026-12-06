@@ -517,6 +517,371 @@
                 ]
             }
         },
+        "/v1/admin/users": {
+            "get": {
+                "tags": [
+                    "Admin - Users"
+                ],
+                "summary": "عرض قائمة المستخدمين مع إمكانية التصفية والترقيم",
+                "operationId": "7af0ac677b43588f94e057499222fe73",
+                "parameters": [
+                    {
+                        "name": "name",
+                        "in": "query",
+                        "description": "تصفية حسب الاسم",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "email",
+                        "in": "query",
+                        "description": "تصفية حسب البريد الإلكتروني",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "phone",
+                        "in": "query",
+                        "description": "تصفية حسب رقم الهاتف",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "description": "تصفية حسب حالة الحساب",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "country_id",
+                        "in": "query",
+                        "description": "تصفية حسب معرف الدولة",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "region_id",
+                        "in": "query",
+                        "description": "تصفية حسب معرف المنطقة",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "role",
+                        "in": "query",
+                        "description": "تصفية حسب الدور",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "context",
+                        "in": "query",
+                        "description": "تصفية حسب السياق",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "organization",
+                        "in": "query",
+                        "description": "تصفية حسب المنظمة",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "description": "عدد العناصر في كل صفحة",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 15
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "تم جلب قائمة المستخدمين بنجاح"
+                    },
+                    "401": {
+                        "description": "غير مصرح بالدخول"
+                    },
+                    "403": {
+                        "description": "ليس لديك صلاحية لعرض المستخدمين"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Admin - Users"
+                ],
+                "summary": "إنشاء مستخدم جديد",
+                "operationId": "6ed70b9b54cff920607a019cac1e9f73",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "first_name",
+                                    "last_name"
+                                ],
+                                "properties": {
+                                    "first_name": {
+                                        "description": "الاسم الأول",
+                                        "type": "string",
+                                        "example": "أحمد",
+                                        "maxLength": 255
+                                    },
+                                    "last_name": {
+                                        "description": "الاسم الأخير",
+                                        "type": "string",
+                                        "example": "محمد",
+                                        "maxLength": 255
+                                    },
+                                    "display_name": {
+                                        "description": "الاسم الظاهر",
+                                        "type": "string",
+                                        "example": "أحمد محمد",
+                                        "nullable": true,
+                                        "maxLength": 255
+                                    },
+                                    "email": {
+                                        "description": "البريد الإلكتروني (مطلوب في حال عدم إدخال رقم الهاتف)",
+                                        "type": "string",
+                                        "format": "email",
+                                        "example": "ahmed@example.com",
+                                        "nullable": true
+                                    },
+                                    "phone": {
+                                        "description": "رقم الهاتف (مطلوب في حال عدم إدخال البريد الإلكتروني)",
+                                        "type": "string",
+                                        "example": "+963912345678",
+                                        "nullable": true,
+                                        "maxLength": 30
+                                    },
+                                    "country_id": {
+                                        "description": "معرف الدولة",
+                                        "type": "integer",
+                                        "example": 1,
+                                        "nullable": true
+                                    },
+                                    "region_id": {
+                                        "description": "معرف المنطقة",
+                                        "type": "integer",
+                                        "example": 5,
+                                        "nullable": true
+                                    },
+                                    "interface_language_id": {
+                                        "description": "معرف لغة الواجهة",
+                                        "type": "integer",
+                                        "example": 1,
+                                        "nullable": true
+                                    },
+                                    "timezone": {
+                                        "description": "المنطقة الزمنية",
+                                        "type": "string",
+                                        "example": "Asia/Damascus",
+                                        "nullable": true
+                                    },
+                                    "organization_id": {
+                                        "description": "معرف المنظمة (UUID)",
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                                        "nullable": true
+                                    },
+                                    "membership_type": {
+                                        "description": "نوع العضوية (ممنوع إرساله بدون organization_id)",
+                                        "type": "string",
+                                        "example": "member",
+                                        "nullable": true,
+                                        "enum": [
+                                            "member",
+                                            "staff",
+                                            "learner",
+                                            "instructor",
+                                            "employer_representative",
+                                            "partner_contact",
+                                            "volunteer"
+                                        ]
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "تم إنشاء المستخدم بنجاح"
+                    },
+                    "401": {
+                        "description": "غير مصرح بالدخول"
+                    },
+                    "403": {
+                        "description": "ليس لديك صلاحية لإنشاء مستخدم"
+                    },
+                    "422": {
+                        "description": "فشل التحقق من المدخلات"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/admin/users/{user}": {
+            "get": {
+                "tags": [
+                    "Admin - Users"
+                ],
+                "summary": "عرض تفاصيل مستخدم محدد",
+                "operationId": "a26cbc5356a3d0107ca664239c1c0229",
+                "parameters": [
+                    {
+                        "name": "user",
+                        "in": "path",
+                        "description": "معرف المستخدم (ID أو UUID حسب التوجيه)",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "تم جلب بيانات المستخدم بنجاح"
+                    },
+                    "401": {
+                        "description": "غير مصرح بالدخول"
+                    },
+                    "403": {
+                        "description": "ليس لديك صلاحية لعرض هذا المستخدم"
+                    },
+                    "404": {
+                        "description": "المستخدم غير موجود"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "patch": {
+                "tags": [
+                    "Admin - Users"
+                ],
+                "summary": "تحديث بيانات مستخدم موجود",
+                "operationId": "170d49164a47436bad2ab2072f0482da",
+                "parameters": [
+                    {
+                        "name": "user",
+                        "in": "path",
+                        "description": "معرف المستخدم",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "first_name": {
+                                        "type": "string"
+                                    },
+                                    "last_name": {
+                                        "type": "string"
+                                    },
+                                    "display_name": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "nullable": true
+                                    },
+                                    "phone": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "country_id": {
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "region_id": {
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "interface_language_id": {
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "timezone": {
+                                        "type": "string",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "تم تحديث بيانات المستخدم بنجاح"
+                    },
+                    "401": {
+                        "description": "غير مصرح بالدخول"
+                    },
+                    "403": {
+                        "description": "ليس لديك صلاحية لتعديل هذا المستخدم"
+                    },
+                    "404": {
+                        "description": "المستخدم غير موجود"
+                    },
+                    "422": {
+                        "description": "فشل التحقق من المدخلات"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/v1/auth/login": {
             "post": {
                 "tags": [
@@ -1944,6 +2309,279 @@
                     }
                 ]
             }
+        },
+        "api/v1/organizations/{organization}/members": {
+            "get": {
+                "tags": [
+                    "Organizations - Members"
+                ],
+                "summary": "عرض قائمة أعضاء المؤسسة",
+                "operationId": "bb3b4674578b7be749b94a426d7ba268",
+                "parameters": [
+                    {
+                        "name": "organization",
+                        "in": "path",
+                        "description": "معرّف المؤسسة",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "description": "تصفية حسب حالة العضوية",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "active"
+                        }
+                    },
+                    {
+                        "name": "membership_type",
+                        "in": "query",
+                        "description": "تصفية حسب نوع العضوية",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "member",
+                            "enum": [
+                                "member",
+                                "staff",
+                                "learner",
+                                "instructor",
+                                "employer_representative",
+                                "partner_contact",
+                                "volunteer"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "بحث بالاسم أو البريد الإلكتروني",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "ahmed@example.com"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "رقم الصفحة للترقيم (20 عنصر لكل صفحة)",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "نجاح؛ تم جلب قائمة الأعضاء مع الترقيم"
+                    },
+                    "401": {
+                        "description": "غير مصادق عليه"
+                    },
+                    "403": {
+                        "description": "غير مسموح بعرض أعضاء المؤسسة"
+                    },
+                    "404": {
+                        "description": "المؤسسة غير موجودة"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/organizations/{organization}/members/{membership}": {
+            "delete": {
+                "tags": [
+                    "Organizations - Members"
+                ],
+                "summary": "إزالة عضو من المؤسسة وسحب أدواره",
+                "operationId": "5f3baf1d169a9eb58105a18fbe237769",
+                "parameters": [
+                    {
+                        "name": "organization",
+                        "in": "path",
+                        "description": "معرّف المؤسسة",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    },
+                    {
+                        "name": "membership",
+                        "in": "path",
+                        "description": "معرّف العضوية",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 10
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "تمت إزالة العضو وسحب أدواره بنجاح"
+                    },
+                    "401": {
+                        "description": "غير مصادق عليه"
+                    },
+                    "403": {
+                        "description": "غير مسموح بإزالة العضو أو العضوية لا تتبع للمؤسسة"
+                    },
+                    "404": {
+                        "description": "المؤسسة أو العضوية غير موجودة"
+                    },
+                    "422": {
+                        "description": "لا يمكن إزالة آخر مسؤول للمؤسسة"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "patch": {
+                "tags": [
+                    "Organizations - Members"
+                ],
+                "summary": "تعديل بيانات عضوية داخل المؤسسة",
+                "operationId": "23940db1f75bf98ba92c94fdbad901b6",
+                "parameters": [
+                    {
+                        "name": "organization",
+                        "in": "path",
+                        "description": "معرّف المؤسسة",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    },
+                    {
+                        "name": "membership",
+                        "in": "path",
+                        "description": "معرّف العضوية",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 10
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "membership_type": {
+                                        "type": "string",
+                                        "example": "instructor",
+                                        "enum": [
+                                            "member",
+                                            "staff",
+                                            "learner",
+                                            "instructor",
+                                            "employer_representative",
+                                            "partner_contact",
+                                            "volunteer"
+                                        ]
+                                    },
+                                    "title": {
+                                        "description": "المسمى الوظيفي أو الوصف داخل المؤسسة",
+                                        "type": "string",
+                                        "example": "مدرب برمجة",
+                                        "nullable": true,
+                                        "maxLength": 255
+                                    },
+                                    "status": {
+                                        "type": "string",
+                                        "example": "active",
+                                        "enum": [
+                                            "active",
+                                            "suspended"
+                                        ]
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "تم تعديل العضوية بنجاح"
+                    },
+                    "401": {
+                        "description": "غير مصادق عليه"
+                    },
+                    "403": {
+                        "description": "غير مسموح بتعديل العضوية أو لا تتبع للمؤسسة"
+                    },
+                    "404": {
+                        "description": "المؤسسة أو العضوية غير موجودة"
+                    },
+                    "422": {
+                        "description": "فشل التحقق من المدخلات"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/organizations/{organization}/leave": {
+            "post": {
+                "tags": [
+                    "Organizations - Members"
+                ],
+                "summary": "مغادرة المؤسسة من قبل العضو الحالي وسحب أدواره",
+                "operationId": "6641d6257ebbd78e4bdfe718043e2ed2",
+                "parameters": [
+                    {
+                        "name": "organization",
+                        "in": "path",
+                        "description": "معرّف المؤسسة",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "تمت مغادرة المؤسسة وسحب الأدوار بنجاح"
+                    },
+                    "401": {
+                        "description": "غير مصادق عليه"
+                    },
+                    "404": {
+                        "description": "المؤسسة أو العضوية النشطة غير موجودة"
+                    },
+                    "422": {
+                        "description": "لا يمكن إزالة آخر مسؤول للمؤسسة"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
         }
     },
     "components": {
@@ -1963,6 +2601,10 @@
         {
             "name": "Admin Organizations",
             "description": "Admin Organizations"
+        },
+        {
+            "name": "Admin - Users",
+            "description": "Admin - Users"
         },
         {
             "name": "Auth",
@@ -1995,6 +2637,10 @@
         {
             "name": "Organizations",
             "description": "Organizations"
+        },
+        {
+            "name": "Organizations - Members",
+            "description": "Organizations - Members"
         }
     ]
 }

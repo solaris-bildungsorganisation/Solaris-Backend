@@ -346,4 +346,86 @@ class RoleAssignmentService
         $this->resolver->flush();
         $target->unsetRelation('roles')->unsetRelation('permissions');
     }
+    /**
+     * سحب أدوار العضو ضمن المؤسسة عند انتهاء العضوية.
+     *
+     * لا تُستخدم إلا من عمليات إدارة عضوية المؤسسة.
+     */
+    public function revokeOrganizationMembershipRoles(
+        User $actor,
+        User $target,
+        AccessScope $scope,
+        ?string $reason = null
+    ): void {
+        if ($scope->type !== AccessScope::TYPE_ORGANIZATION) {
+            throw new RoleAssignmentException(
+                RoleAssignmentException::SCOPE_TYPE_NOT_ALLOWED,
+                422
+            );
+        }
+
+        if (! $this->mfa->allows($actor, 'roles.revoke')) {
+            throw new RoleAssignmentException(
+                RoleAssignmentException::MFA_REQUIRED
+            );
+        }
+        $access = $this->resolver->for($actor);
+
+        $canRevokeInScope = collect($access->roles)->contains(
+            function (array $role) use ($access, $scope) {
+                return $role['counted']
+                    && in_array('roles.revoke', $role['permissions'], true)
+                    && isset($access->scopes[$role['scope_id']])
+                    && ScopeGuard::scopeWithin(
+                        $scope,
+                        $access->scopes[$role['scope_id']]
+                    );
+            }
+        );
+
+        if (! $canRevokeInScope) {
+            throw new RoleAssignmentException(
+                RoleAssignmentException::SCOPE_OUTSIDE_ASSIGNER
+            );
+        }
+        $table = config('permission.table_names');
+        $morphKey = config('permission.column_names.model_morph_key');
+
+        DB::transaction(function () use (
+            $actor,
+            $target,
+            $scope,
+            $table,
+            $morphKey,
+            $reason
+        ) {
+            $assignments = DB::table($table['model_has_roles'])
+                ->where('model_type', $target->getMorphClass())
+                ->where($morphKey, $target->getKey())
+                ->where('scope_id', $scope->getKey())
+                ->lockForUpdate()
+                ->get();
+
+            foreach ($assignments as $assignment) {
+                $role = Role::query()->find($assignment->role_id);
+
+                if (! $role) {
+                    continue;
+                }
+
+                $this->assignmentQuery($target, $role, $scope)->delete();
+
+                $this->audit(
+                    $actor,
+                    $target,
+                    $role,
+                    $scope,
+                    'role_revoked',
+                    $reason ?? 'Organization membership ended'
+                );
+            }
+        });
+
+        $this->flush($target);
+    }
 }

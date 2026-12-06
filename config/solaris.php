@@ -19,7 +19,7 @@ return [
         'last_name' => env('SOLARIS_SUPER_ADMIN_LAST_NAME', 'Admin'),
     ],
     'session_lifetime_days' => 30,
-
+    'invitation_ttl_days' => 7,
     /*
     | حارس MFA للصلاحيات requires_mfa (NFR-SEC-002) — القرار D8.
     |   warn    : (الموجة 1، حتى تنفيذ FA2) يُسمح بالعملية ويُسجَّل تحذير في activity_log.
@@ -28,7 +28,7 @@ return [
     'mfa' => [
         'mode' => env('SOLARIS_MFA_MODE', 'warn'),
     ],
-    
+
     'region_policy_keys' => [
         'courses.free_access' => ['type' => 'boolean'],
     ],
