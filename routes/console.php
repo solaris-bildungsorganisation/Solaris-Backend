@@ -17,4 +17,5 @@ Artisan::command('rbac:prune-expired-roles', function (RoleAssignmentService $se
 
 Schedule::command('rbac:prune-expired-roles')->hourly()->withoutOverlapping();
 Schedule::command('sanctum:prune-expired --hours=24')->daily();
+Schedule::command('cleanup:reports')->daily();
 Schedule::command('metrics:snapshot')->dailyAt('01:00')->withoutOverlapping();
