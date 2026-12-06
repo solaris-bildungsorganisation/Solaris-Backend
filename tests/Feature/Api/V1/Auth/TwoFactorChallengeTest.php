@@ -209,7 +209,12 @@ class TwoFactorChallengeTest extends TestCase
         // التحدّي أُبطل، والحساب مقفل حتى مع كلمة مرور صحيحة.
         $this->postJson('/api/v1/auth/2fa/challenge', ['challenge_token' => $challenge, 'code' => $this->totp($secret)])
             ->assertUnauthorized();
-        $this->login($user)->assertStatus(423);
+        // R04-06: أثناء القفل يعطي الدخول نفس رد البيانات الخاطئة (401) حتى بكلمة مرور صحيحة — لا 423 يكشف القفل،
+        // ولا تحدّي 2FA ولا توكن.
+        $this->login($user)
+            ->assertUnauthorized()
+            ->assertExactJson(['message' => 'بيانات الدخول غير صحيحة.']);
+        $this->assertSame(0, $user->tokens()->count());
     }
 
     public function test_inactive_user_cannot_complete_challenge(): void

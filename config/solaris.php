@@ -19,7 +19,7 @@ return [
         'last_name' => env('SOLARIS_SUPER_ADMIN_LAST_NAME', 'Admin'),
     ],
     'session_lifetime_days' => 30,
-
+    'invitation_ttl_days' => 7,
     /*
     | حارس MFA للصلاحيات requires_mfa والـ middleware mfa.confirmed (NFR-SEC-002) — القرار D8 · K2.
     |   enforce             : false = يُسمح ويُسجَّل تحذير فقط (الوضع الحالي) · true = رفض 403
@@ -49,6 +49,8 @@ return [
         'recovery_codes' => 8,
         'challenge_ttl_minutes' => 5,
         'challenge_max_attempts' => 5,
+        // R04-08: how long a concurrent verification of the same user waits for the per-user lock before failing closed.
+        'verify_lock_wait_seconds' => 5,
     ],
 
     'region_policy_keys' => [
