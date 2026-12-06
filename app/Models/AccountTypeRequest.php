@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 /**
  * account_type_requests — طلب المستخدم لدور يحتاج موافقة.
@@ -14,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class AccountTypeRequest extends Model
 {
-    use HasUuids, VisibleWithinScope;
+    use HasUuids,HasFactory , VisibleWithinScope;
 
     /** حقول المراجعة (status, reviewed_by, reviewed_at, granted_scope_id) تُضبط من خدمة المراجعة فقط */
     protected $fillable = [
