@@ -43,19 +43,40 @@ class SuccessStoryPolicy
     }
 
     /** تفحص Service السجل الحالي والنطاق الجديد المقترح قبل الحفظ. */
-    public function update(User $user, SuccessStory $story): Response
-    {
-        return ScopeGuard::authorize(
-            $user,
-            'success_stories.manage',
-            $story,
+   public function update(User $user, SuccessStory $story): Response
+{
+    $decision = ScopeGuard::authorize(
+        $user,
+        'success_stories.manage',
+        $story,
+    );
+
+    if ($decision->denied()) {
+        return $decision;
+    }
+
+    if ($story->status === 'published') {
+        return Response::deny(
+            'لا يمكن تعديل قصة منشورة. استخدم مسار المراجعة والنشر المعتمد.',
         );
     }
 
-    public function delete(User $user, SuccessStory $story): Response
-    {
-        return $this->update($user, $story);
-    }
+    return $decision;
+}
+
+   public function delete(User $user, SuccessStory $story): Response
+{
+    $permission = $story->status === 'published'
+        ? 'success_stories.publish'
+        : 'success_stories.manage';
+
+    return ScopeGuard::authorize(
+        $user,
+        $permission,
+        $story,
+        'success_stories.manage',
+    );
+}
 
     public function recordConsent(User $user, SuccessStory $story): Response
     {

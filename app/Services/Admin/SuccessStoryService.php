@@ -7,6 +7,8 @@ use App\Models\User;
 use App\Policies\ScopeGuard;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use App\Models\Organization;
+use App\Models\Region;
 
 class SuccessStoryService
 {
@@ -36,8 +38,11 @@ class SuccessStoryService
             $story->status = 'draft';
             $story->consent_status = 'pending';
 
-            $this->ensureScope($actor, $story, 'success_stories.manage');
-
+            $this->assertStoryScopeAndRelations(
+                $actor,
+                $story,
+                'success_stories.manage',
+            );
             $story->save();
 
             $this->audit(
@@ -54,46 +59,82 @@ class SuccessStoryService
         });
     }
 
-    public function update(SuccessStory $story, array $data, User $actor): SuccessStory
-    {
-        $this->rejectServerManagedFields($data);
+   public function update(
+    SuccessStory $story,
+    array $data,
+    User $actor,
+): SuccessStory {
+    $this->rejectServerManagedFields($data);
 
-        return DB::transaction(function () use ($story, $data, $actor): SuccessStory {
-            $locked = SuccessStory::query()
-                ->whereKey($story->getKey())
-                ->lockForUpdate()
-                ->firstOrFail();
+    return DB::transaction(function () use ($story, $data, $actor): SuccessStory {
+        $locked = SuccessStory::query()
+            ->whereKey($story->getKey())
+            ->lockForUpdate()
+            ->firstOrFail();
 
-            $candidate = clone $locked;
-            $candidate->fill($data);
+        if ($locked->status === 'published') {
+            throw ValidationException::withMessages([
+                'status' => 'لا يمكن تعديل قصة منشورة. يجب اتباع مسار مراجعة ونشر جديد.',
+            ]);
+        }
 
-            $this->assertConsentCombination($candidate);
-            $this->ensureScope($actor, $locked, 'success_stories.manage');
-            $this->ensureScope($actor, $candidate, 'success_stories.manage');
+        $candidate = clone $locked;
+        $candidate->fill($data);
 
-            $oldStatus = $locked->status;
-            $oldConsent = $locked->consent_status;
+        $subjectChanged = (string) ($locked->subject_user_id ?? '')
+            !== (string) ($candidate->subject_user_id ?? '');
 
-            $locked->fill($data);
-            $locked->save();
+        // تغيير صاحب القصة يلغي موافقة صاحبه السابق.
+        if ($subjectChanged) {
+            $candidate->consent_status = 'pending';
+            $candidate->consent_recorded_at = null;
+            $candidate->consent_recorded_by = null;
+        }
 
-            $this->audit(
-                $actor,
-                $locked,
-                'updated',
-                $oldStatus,
-                $locked->status,
-                $oldConsent,
-                $locked->consent_status,
-            );
+        $this->assertConsentCombination($candidate);
 
-            return $locked->refresh();
-        });
-    }
+        $this->ensureScope(
+            $actor,
+            $locked,
+            'success_stories.manage',
+        );
+
+        $this->assertStoryScopeAndRelations(
+            $actor,
+            $candidate,
+            'success_stories.manage',
+        );
+
+        $oldStatus = $locked->status;
+        $oldConsent = $locked->consent_status;
+
+        $locked->fill($data);
+
+        if ($subjectChanged) {
+            $locked->consent_status = 'pending';
+            $locked->consent_recorded_at = null;
+            $locked->consent_recorded_by = null;
+        }
+
+        $locked->save();
+
+        $this->audit(
+            $actor,
+            $locked,
+            'updated',
+            $oldStatus,
+            $locked->status,
+            $oldConsent,
+            $locked->consent_status,
+        );
+
+        return $locked->refresh();
+    });
+}
 
     public function recordConsent(SuccessStory $story, string $consent, User $actor): SuccessStory
     {
-        if (! in_array($consent, self::CONSENT_VALUES, true)) {
+        if (!in_array($consent, self::CONSENT_VALUES, true)) {
             throw ValidationException::withMessages([
                 'consent_status' => 'قيمة الموافقة غير صحيحة.',
             ]);
@@ -192,7 +233,7 @@ class SuccessStoryService
                 ]);
             }
 
-            if (! in_array($locked->consent_status, self::PUBLISHABLE_CONSENT, true)) {
+            if (!in_array($locked->consent_status, self::PUBLISHABLE_CONSENT, true)) {
                 throw ValidationException::withMessages([
                     'consent_status' => 'لا يمكن النشر دون موافقة granted أو not_required.',
                 ]);
@@ -273,7 +314,11 @@ class SuccessStoryService
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $this->ensureScope($actor, $locked, 'success_stories.manage');
+            $permission = $locked->status === 'published'
+                ? 'success_stories.publish'
+                : 'success_stories.manage';
+
+            $this->ensureScope($actor, $locked, $permission);
 
             $status = $locked->status;
             $consent = $locked->consent_status;
@@ -291,10 +336,87 @@ class SuccessStoryService
             $locked->delete();
         });
     }
+private function assertStoryScopeAndRelations(
+    User $actor,
+    SuccessStory $story,
+    string $permission,
+): void {
+    $this->assertGeographicDimensionsConsistent($story);
 
+    $this->ensureScope($actor, $story, $permission);
+
+    if ($story->subject_user_id === null) {
+        return;
+    }
+
+    $subject = User::query()->find($story->subject_user_id);
+
+    if (
+        $subject === null
+        || ! ScopeGuard::covers($actor, $subject, 'users.view')
+    ) {
+        abort(404);
+    }
+}
+
+private function assertGeographicDimensionsConsistent(
+    SuccessStory $story,
+): void {
+    $countryId = $story->country_id === null
+        ? null
+        : (int) $story->country_id;
+
+    $regionId = $story->region_id === null
+        ? null
+        : (int) $story->region_id;
+
+    if ($regionId !== null) {
+        $region = Region::query()->find($regionId);
+
+        if (
+            $region === null
+            || $countryId === null
+            || (int) $region->country_id !== $countryId
+        ) {
+            throw ValidationException::withMessages([
+                'region_id' => 'المنطقة المحددة لا تتبع الدولة المحددة.',
+            ]);
+        }
+    }
+
+    if ($story->organization_id === null) {
+        return;
+    }
+
+    $organization = Organization::query()->find($story->organization_id);
+
+    if ($organization === null) {
+        throw ValidationException::withMessages([
+            'organization_id' => 'المؤسسة المحددة غير موجودة.',
+        ]);
+    }
+
+    if (
+        $organization->country_id !== null
+        && (int) $organization->country_id !== $countryId
+    ) {
+        throw ValidationException::withMessages([
+            'organization_id' => 'المؤسسة لا تتبع الدولة المحددة للقصة.',
+        ]);
+    }
+
+    if (
+        $organization->region_id !== null
+        && (int) $organization->region_id !== $regionId
+    ) {
+        throw ValidationException::withMessages([
+            'organization_id' => 'المؤسسة لا تتبع المنطقة المحددة للقصة.',
+        ]);
+    }
+}
     private function ensureScope(User $actor, SuccessStory $story, string $permission): void
     {
-        if (! ScopeGuard::covers($actor, $story, $permission)) {
+        if (!ScopeGuard::covers($actor, $story, $permission)) {
             abort(404);
         }
     }
@@ -345,6 +467,6 @@ class SuccessStoryService
                 'consent_from' => $consentFrom,
                 'consent_to' => $consentTo,
             ])
-            ->log('success story '.$event);
+            ->log('success story ' . $event);
     }
 }
