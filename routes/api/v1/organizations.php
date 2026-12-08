@@ -7,7 +7,7 @@ use App\Http\Controllers\Api\V1\Org\OrganizationMemberController;
 use App\Http\Controllers\Api\V1\Org\OrganizationInvitationController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', 'session.valid'])->group(function () {
     Route::get('/organizations', [OrganizationController::class, 'index']);
     Route::post('/organizations', [OrganizationController::class, 'store']);
     Route::get('/organizations/{organization}', [OrganizationController::class, 'show']);

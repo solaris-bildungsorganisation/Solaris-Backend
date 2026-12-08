@@ -4,7 +4,7 @@ use App\Http\Controllers\Api\V1\Admin\AccountTypeRequestController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin/account-type-requests')
-    ->middleware('auth:sanctum')
+    ->middleware(['auth:sanctum', 'session.valid'])
     ->name('admin.account-type-requests.')
     ->group(function () {
         Route::get('/', [AccountTypeRequestController::class, 'index'])
