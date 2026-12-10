@@ -10,6 +10,174 @@
         }
     ],
     "paths": {
+        "/v1/admin/audit-logs": {
+            "get": {
+                "tags": [
+                    "Admin - Audit Logs"
+                ],
+                "summary": "عرض سجلات التدقيق",
+                "description": "يعرض سجلات النشاط والتدقيق ضمن الصلاحيات والنطاقات الممنوحة للمستخدم مع إمكانية التصفية والترقيم.",
+                "operationId": "adminAuditLogsIndex",
+                "parameters": [
+                    {
+                        "name": "log_name",
+                        "in": "query",
+                        "description": "اسم السجل للتصفية",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "default"
+                        }
+                    },
+                    {
+                        "name": "event",
+                        "in": "query",
+                        "description": "نوع الحدث للتصفية",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "updated"
+                        }
+                    },
+                    {
+                        "name": "causer",
+                        "in": "query",
+                        "description": "معرّف المتسبب بالحدث (causer_id)",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    },
+                    {
+                        "name": "subject_type",
+                        "in": "query",
+                        "description": "نوع الكيان المتأثر بالحدث",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "App\\Models\\User"
+                        }
+                    },
+                    {
+                        "name": "organization",
+                        "in": "query",
+                        "description": "معرّف المنظمة للتصفية",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "description": "عدد السجلات في الصفحة الواحدة (من 1 إلى 100، الافتراضي 20)",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 20,
+                            "maximum": 100,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "رقم الصفحة",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 1,
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "تم جلب سجلات التدقيق بنجاح",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "current_page": {
+                                            "type": "integer",
+                                            "example": 1
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object"
+                                            }
+                                        },
+                                        "per_page": {
+                                            "type": "integer",
+                                            "example": 20
+                                        },
+                                        "total": {
+                                            "type": "integer",
+                                            "example": 50
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "غير مصرح"
+                    },
+                    "403": {
+                        "description": "ليس لديك صلاحية لعرض سجلات التدقيق"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/admin/audit-logs/{activity}": {
+            "get": {
+                "tags": [
+                    "Admin - Audit Logs"
+                ],
+                "summary": "عرض تفاصيل سجل التدقيق",
+                "description": "يعرض تفاصيل سجل التدقيق بما فيها الخصائص القديمة والجديدة ضمن الصلاحيات والنطاقات الممنوحة للمستخدم.",
+                "operationId": "783a03953826984fda9e6e2669befc7d",
+                "parameters": [
+                    {
+                        "name": "activity",
+                        "in": "path",
+                        "description": "معرّف سجل التدقيق",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "تم جلب تفاصيل سجل التدقيق بنجاح"
+                    },
+                    "401": {
+                        "description": "غير مصرح"
+                    },
+                    "403": {
+                        "description": "ليس لديك صلاحية أو السجل خارج نطاق الوصول"
+                    },
+                    "404": {
+                        "description": "سجل التدقيق غير موجود"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/v1/admin/countries": {
             "get": {
                 "tags": [
@@ -167,6 +335,215 @@
                     },
                     "422": {
                         "description": "مدخلات غير صحيحة"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/admin/metrics": {
+            "get": {
+                "tags": [
+                    "Admin - Metrics"
+                ],
+                "summary": "Read metric snapshots",
+                "description": "Requires the metrics.view permission. Country and region scopes are limited to the caller’s authorized scope.",
+                "operationId": "adminMetricsIndex",
+                "parameters": [
+                    {
+                        "name": "keys[]",
+                        "in": "query",
+                        "description": "Wave 1 metric keys.",
+                        "required": true,
+                        "style": "form",
+                        "explode": true,
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "users.active",
+                                    "users.registered",
+                                    "users.by_status",
+                                    "users.by_context",
+                                    "orgs.active",
+                                    "orgs.by_type",
+                                    "account_requests.pending"
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "name": "period",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "day",
+                                "week",
+                                "month"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "from",
+                        "in": "query",
+                        "description": "Inclusive Y-m-d date. Defaults to one year before to; range is at most one year.",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "to",
+                        "in": "query",
+                        "description": "Inclusive Y-m-d date; defaults to yesterday. Range is at most one year.",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "country",
+                        "in": "query",
+                        "description": "Country ID.",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "region",
+                        "in": "query",
+                        "description": "Region ID.",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "organization",
+                        "in": "query",
+                        "description": "Organization ID.",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Metric time series and effective date and scope metadata.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "properties": {
+                                                    "metric_key": {
+                                                        "type": "string"
+                                                    },
+                                                    "period_type": {
+                                                        "type": "string"
+                                                    },
+                                                    "aggregation": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "sum",
+                                                            "last"
+                                                        ]
+                                                    },
+                                                    "scope": {
+                                                        "description": "country_id, region_id and organization_id (integer or null).",
+                                                        "type": "object"
+                                                    },
+                                                    "dimensions": {
+                                                        "type": "object",
+                                                        "additionalProperties": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "series": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "properties": {
+                                                                "period_start": {
+                                                                    "type": "string",
+                                                                    "format": "date"
+                                                                },
+                                                                "period_end": {
+                                                                    "type": "string",
+                                                                    "format": "date"
+                                                                },
+                                                                "snapshot_date": {
+                                                                    "type": "string",
+                                                                    "format": "date"
+                                                                },
+                                                                "value": {
+                                                                    "type": "string",
+                                                                    "example": "12.0000"
+                                                                }
+                                                            },
+                                                            "type": "object"
+                                                        }
+                                                    }
+                                                },
+                                                "type": "object"
+                                            }
+                                        },
+                                        "meta": {
+                                            "properties": {
+                                                "period": {
+                                                    "type": "string"
+                                                },
+                                                "from": {
+                                                    "type": "string",
+                                                    "format": "date"
+                                                },
+                                                "to": {
+                                                    "type": "string",
+                                                    "format": "date"
+                                                },
+                                                "source_period_type": {
+                                                    "type": "string",
+                                                    "example": "day"
+                                                },
+                                                "scope": {
+                                                    "description": "country_id, region_id and organization_id (integer or null).",
+                                                    "type": "object"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated."
+                    },
+                    "403": {
+                        "description": "Missing metrics.view permission or requested scope is outside the caller’s authorization."
+                    },
+                    "422": {
+                        "description": "Invalid metric key, date range, or scope filter."
                     }
                 },
                 "security": [
@@ -955,6 +1332,426 @@
                 ]
             }
         },
+        "/v1/admin/security/events": {
+            "get": {
+                "tags": [
+                    "Admin - Security Monitoring"
+                ],
+                "summary": "سجل أحداث المصادقة",
+                "description": "أحداث auth_events ضمن نطاق المسؤول (auth_events.view). الأحداث التي لا ترتبط بمستخدم (معرّف غير موجود) تظهر للنطاق العام فقط. لا تُعرض بيانات دخول خام؛ identifier_hash هو HMAC-SHA256.",
+                "operationId": "adminSecurityEventsIndex",
+                "parameters": [
+                    {
+                        "name": "event",
+                        "in": "query",
+                        "description": "نوع الحدث",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "login_succeeded",
+                                "login_failed",
+                                "lockout",
+                                "unlocked",
+                                "password_reset_requested",
+                                "password_reset_completed",
+                                "password_changed",
+                                "mfa_enabled",
+                                "mfa_disabled",
+                                "mfa_failed",
+                                "mfa_step_up_verified",
+                                "mfa_recovery_code_used",
+                                "mfa_recovery_codes_regenerated",
+                                "mfa_challenge_passed",
+                                "mfa_challenge_failed",
+                                "mfa_attempts_exceeded"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "user",
+                        "in": "query",
+                        "description": "UUID المستخدم",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "ip",
+                        "in": "query",
+                        "description": "عنوان IP",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "203.0.113.10"
+                        }
+                    },
+                    {
+                        "name": "from",
+                        "in": "query",
+                        "description": "من تاريخ/وقت",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "to",
+                        "in": "query",
+                        "description": "إلى تاريخ/وقت (≥ from)",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 25,
+                            "maximum": 100,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 1,
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "صفحة من الأحداث",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "properties": {
+                                                    "event": {
+                                                        "type": "string",
+                                                        "example": "login_failed"
+                                                    },
+                                                    "user": {
+                                                        "properties": {
+                                                            "uuid": {
+                                                                "type": "string",
+                                                                "format": "uuid"
+                                                            },
+                                                            "display_name": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "type": "object",
+                                                        "nullable": true
+                                                    },
+                                                    "identifier_hash": {
+                                                        "type": "string",
+                                                        "example": "9f2c…",
+                                                        "nullable": true
+                                                    },
+                                                    "ip_address": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                    },
+                                                    "user_agent": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                    },
+                                                    "metadata": {
+                                                        "type": "object",
+                                                        "example": {
+                                                            "reason": "invalid_password"
+                                                        }
+                                                    },
+                                                    "created_at": {
+                                                        "type": "string",
+                                                        "format": "date-time"
+                                                    }
+                                                },
+                                                "type": "object"
+                                            }
+                                        },
+                                        "links": {
+                                            "type": "object"
+                                        },
+                                        "meta": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "غير مصادق"
+                    },
+                    "403": {
+                        "description": "لا توجد صلاحية auth_events.view"
+                    },
+                    "422": {
+                        "description": "فلاتر غير صحيحة"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/admin/security/summary": {
+            "get": {
+                "tags": [
+                    "Admin - Security Monitoring"
+                ],
+                "summary": "ملخص أمني لآخر 24 ساعة",
+                "description": "محاولات فاشلة، حالات قفل، فك قفل، دخول ناجح، الحسابات المقفلة الآن، وأكثر 10 عناوين IP فشلًا — ضمن نطاق المسؤول. مخزّن مؤقتًا 60 ثانية بمفتاح مستقل لكل مجموعة نطاقات.",
+                "operationId": "adminSecuritySummary",
+                "responses": {
+                    "200": {
+                        "description": "الملخص",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "properties": {
+                                                "window_hours": {
+                                                    "type": "integer",
+                                                    "example": 24
+                                                },
+                                                "cards": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "properties": {
+                                                            "key": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "failed_attempts",
+                                                                    "failed_password_attempts",
+                                                                    "failed_two_factor_attempts",
+                                                                    "lockouts",
+                                                                    "unlocks",
+                                                                    "successful_logins",
+                                                                    "locked_accounts_now"
+                                                                ]
+                                                            },
+                                                            "value": {
+                                                                "type": "integer",
+                                                                "example": 3
+                                                            }
+                                                        },
+                                                        "type": "object"
+                                                    }
+                                                },
+                                                "top_failed_ips": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "properties": {
+                                                            "ip_address": {
+                                                                "type": "string",
+                                                                "example": "203.0.113.10"
+                                                            },
+                                                            "failures": {
+                                                                "type": "integer",
+                                                                "example": 7
+                                                            }
+                                                        },
+                                                        "type": "object"
+                                                    }
+                                                },
+                                                "generated_at": {
+                                                    "type": "string",
+                                                    "format": "date-time"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "غير مصادق"
+                    },
+                    "403": {
+                        "description": "لا توجد صلاحية auth_events.view"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/admin/security/locked-accounts": {
+            "get": {
+                "tags": [
+                    "Admin - Security Monitoring"
+                ],
+                "summary": "الحسابات المقفلة حاليًا",
+                "description": "المستخدمون ضمن نطاق المسؤول الذين locked_until لديهم في المستقبل.",
+                "operationId": "adminSecurityLockedAccounts",
+                "parameters": [
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 25,
+                            "maximum": 100,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 1,
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "صفحة من الحسابات المقفلة",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/LockedAccount"
+                                            }
+                                        },
+                                        "links": {
+                                            "type": "object"
+                                        },
+                                        "meta": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "غير مصادق"
+                    },
+                    "403": {
+                        "description": "لا توجد صلاحية auth_events.view"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/admin/users/{user}/unlock": {
+            "post": {
+                "tags": [
+                    "Admin - Security Monitoring"
+                ],
+                "summary": "فك قفل حساب",
+                "description": "يصفّر locked_until و failed_login_count. يتطلب users.update_status ضمن النطاق، وتحققًا إضافيًا MFA (step-up)، ولا يُسمح على الحساب نفسه ولا على رتبة مساوية أو أعلى. السبب إلزامي ويُحفظ في activity_log، ويُسجَّل حدث unlocked في auth_events.",
+                "operationId": "adminUsersUnlock",
+                "parameters": [
+                    {
+                        "name": "user",
+                        "in": "path",
+                        "description": "UUID المستخدم",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "reason"
+                                ],
+                                "properties": {
+                                    "reason": {
+                                        "type": "string",
+                                        "example": "تم التحقق من هوية المستخدم عبر الدعم الفني",
+                                        "maxLength": 500,
+                                        "minLength": 3
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "تم فك القفل",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/LockedAccount"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "غير مصادق"
+                    },
+                    "403": {
+                        "description": "لا صلاحية، أو الحساب نفسه، أو رتبة مساوية/أعلى، أو MFA غير مؤكد"
+                    },
+                    "404": {
+                        "description": "المستخدم غير موجود أو خارج النطاق"
+                    },
+                    "409": {
+                        "description": "الحساب غير مقفل"
+                    },
+                    "422": {
+                        "description": "السبب مفقود أو غير صالح"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/v1/admin/success-stories": {
             "get": {
                 "tags": [
@@ -1730,6 +2527,371 @@
                 ]
             }
         },
+        "/v1/admin/users": {
+            "get": {
+                "tags": [
+                    "Admin - Users"
+                ],
+                "summary": "عرض قائمة المستخدمين مع إمكانية التصفية والترقيم",
+                "operationId": "7af0ac677b43588f94e057499222fe73",
+                "parameters": [
+                    {
+                        "name": "name",
+                        "in": "query",
+                        "description": "تصفية حسب الاسم",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "email",
+                        "in": "query",
+                        "description": "تصفية حسب البريد الإلكتروني",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "phone",
+                        "in": "query",
+                        "description": "تصفية حسب رقم الهاتف",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "description": "تصفية حسب حالة الحساب",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "country_id",
+                        "in": "query",
+                        "description": "تصفية حسب معرف الدولة",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "region_id",
+                        "in": "query",
+                        "description": "تصفية حسب معرف المنطقة",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "role",
+                        "in": "query",
+                        "description": "تصفية حسب الدور",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "context",
+                        "in": "query",
+                        "description": "تصفية حسب السياق",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "organization",
+                        "in": "query",
+                        "description": "تصفية حسب المنظمة",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "description": "عدد العناصر في كل صفحة",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 15
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "تم جلب قائمة المستخدمين بنجاح"
+                    },
+                    "401": {
+                        "description": "غير مصرح بالدخول"
+                    },
+                    "403": {
+                        "description": "ليس لديك صلاحية لعرض المستخدمين"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Admin - Users"
+                ],
+                "summary": "إنشاء مستخدم جديد",
+                "operationId": "6ed70b9b54cff920607a019cac1e9f73",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "first_name",
+                                    "last_name"
+                                ],
+                                "properties": {
+                                    "first_name": {
+                                        "description": "الاسم الأول",
+                                        "type": "string",
+                                        "example": "أحمد",
+                                        "maxLength": 255
+                                    },
+                                    "last_name": {
+                                        "description": "الاسم الأخير",
+                                        "type": "string",
+                                        "example": "محمد",
+                                        "maxLength": 255
+                                    },
+                                    "display_name": {
+                                        "description": "الاسم الظاهر",
+                                        "type": "string",
+                                        "example": "أحمد محمد",
+                                        "nullable": true,
+                                        "maxLength": 255
+                                    },
+                                    "email": {
+                                        "description": "البريد الإلكتروني (مطلوب في حال عدم إدخال رقم الهاتف)",
+                                        "type": "string",
+                                        "format": "email",
+                                        "example": "ahmed@example.com",
+                                        "nullable": true
+                                    },
+                                    "phone": {
+                                        "description": "رقم الهاتف (مطلوب في حال عدم إدخال البريد الإلكتروني)",
+                                        "type": "string",
+                                        "example": "+963912345678",
+                                        "nullable": true,
+                                        "maxLength": 30
+                                    },
+                                    "country_id": {
+                                        "description": "معرف الدولة",
+                                        "type": "integer",
+                                        "example": 1,
+                                        "nullable": true
+                                    },
+                                    "region_id": {
+                                        "description": "معرف المنطقة",
+                                        "type": "integer",
+                                        "example": 5,
+                                        "nullable": true
+                                    },
+                                    "interface_language_id": {
+                                        "description": "معرف لغة الواجهة",
+                                        "type": "integer",
+                                        "example": 1,
+                                        "nullable": true
+                                    },
+                                    "timezone": {
+                                        "description": "المنطقة الزمنية",
+                                        "type": "string",
+                                        "example": "Asia/Damascus",
+                                        "nullable": true
+                                    },
+                                    "organization_id": {
+                                        "description": "معرف المنظمة (UUID)",
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                                        "nullable": true
+                                    },
+                                    "membership_type": {
+                                        "description": "نوع العضوية (ممنوع إرساله بدون organization_id)",
+                                        "type": "string",
+                                        "example": "member",
+                                        "nullable": true,
+                                        "enum": [
+                                            "member",
+                                            "staff",
+                                            "learner",
+                                            "instructor",
+                                            "employer_representative",
+                                            "partner_contact",
+                                            "volunteer"
+                                        ]
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "تم إنشاء المستخدم بنجاح"
+                    },
+                    "401": {
+                        "description": "غير مصرح بالدخول"
+                    },
+                    "403": {
+                        "description": "ليس لديك صلاحية لإنشاء مستخدم"
+                    },
+                    "422": {
+                        "description": "فشل التحقق من المدخلات"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/admin/users/{user}": {
+            "get": {
+                "tags": [
+                    "Admin - Users"
+                ],
+                "summary": "عرض تفاصيل مستخدم محدد",
+                "operationId": "a26cbc5356a3d0107ca664239c1c0229",
+                "parameters": [
+                    {
+                        "name": "user",
+                        "in": "path",
+                        "description": "معرف المستخدم (ID أو UUID حسب التوجيه)",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "تم جلب بيانات المستخدم بنجاح"
+                    },
+                    "401": {
+                        "description": "غير مصرح بالدخول"
+                    },
+                    "403": {
+                        "description": "ليس لديك صلاحية لعرض هذا المستخدم"
+                    },
+                    "404": {
+                        "description": "المستخدم غير موجود"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "patch": {
+                "tags": [
+                    "Admin - Users"
+                ],
+                "summary": "تحديث بيانات مستخدم موجود",
+                "operationId": "170d49164a47436bad2ab2072f0482da",
+                "parameters": [
+                    {
+                        "name": "user",
+                        "in": "path",
+                        "description": "معرف المستخدم",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "first_name": {
+                                        "type": "string"
+                                    },
+                                    "last_name": {
+                                        "type": "string"
+                                    },
+                                    "display_name": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "nullable": true
+                                    },
+                                    "phone": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "country_id": {
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "region_id": {
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "interface_language_id": {
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "timezone": {
+                                        "type": "string",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "تم تحديث بيانات المستخدم بنجاح"
+                    },
+                    "401": {
+                        "description": "غير مصرح بالدخول"
+                    },
+                    "403": {
+                        "description": "ليس لديك صلاحية لتعديل هذا المستخدم"
+                    },
+                    "404": {
+                        "description": "المستخدم غير موجود"
+                    },
+                    "422": {
+                        "description": "فشل التحقق من المدخلات"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/v1/auth/login": {
             "post": {
                 "tags": [
@@ -1799,14 +2961,14 @@
                             }
                         }
                     },
-                    "423": {
-                        "description": "الحساب مقفل مؤقتًا (5 محاولات فاشلة: كلمة مرور أو رمز 2FA)"
-                    },
                     "401": {
-                        "description": "بيانات الدخول غير صحيحة"
+                        "description": "بيانات الدخول غير صحيحة — رد موحّد (نفس الرسالة) لحساب غير موجود أو كلمة مرور خاطئة أو حساب مقفل مؤقتًا بعد 5 محاولات فاشلة (كلمة مرور أو رمز 2FA)؛ أثناء القفل يُرفض الدخول حتى بكلمة مرور صحيحة (R04-06)"
                     },
                     "403": {
-                        "description": "الحساب غير نشط"
+                        "description": "الحساب غير نشط — يُعاد فقط بعد التحقق من صحة كلمة المرور (R04-06)"
+                    },
+                    "429": {
+                        "description": "محاولات كثيرة (rate limit)"
                     },
                     "422": {
                         "description": "فشل التحقق من المدخلات"
@@ -2010,6 +3172,9 @@
                     },
                     "429": {
                         "description": "محاولات كثيرة"
+                    },
+                    "409": {
+                        "description": "code = challenge_in_progress — نفس التحدّي أو تحدٍّ آخر لنفس الحساب قيد المعالجة في طلب متزامن؛ لا يُحسب محاولة فاشلة (R04-08)"
                     }
                 }
             }
@@ -2873,6 +4038,9 @@
                     },
                     "429": {
                         "description": "محاولات كثيرة"
+                    },
+                    "401": {
+                        "description": "code = mfa_attempts_exceeded — بعد 5 رموز خاطئة في نفس الجلسة (أو 10 للمستخدم عبر كل جلساته خلال 15 دقيقة) تُنهى الجلسة الحالية ويلزم تسجيل الدخول من جديد (R04-05)"
                     }
                 },
                 "security": [
@@ -3057,6 +4225,9 @@
                     },
                     "429": {
                         "description": "محاولات كثيرة"
+                    },
+                    "401": {
+                        "description": "code = mfa_attempts_exceeded — بعد 5 رموز خاطئة في نفس الجلسة (أو 10 للمستخدم عبر كل جلساته خلال 15 دقيقة) تُنهى الجلسة الحالية ويلزم تسجيل الدخول من جديد (R04-05)"
                     }
                 },
                 "security": [
@@ -3111,7 +4282,7 @@
                         }
                     },
                     "401": {
-                        "description": "التوكن مفقود أو غير صالح"
+                        "description": "التوكن مفقود أو غير صالح، أو code = mfa_attempts_exceeded — بعد 5 رموز خاطئة في نفس الجلسة (أو 10 للمستخدم عبر كل جلساته خلال 15 دقيقة) تُنهى الجلسة الحالية ويلزم تسجيل الدخول من جديد (R04-05)"
                     },
                     "403": {
                         "description": "لا صلاحية"
@@ -3677,9 +4848,315 @@
                     }
                 ]
             }
+        },
+        "api/v1/organizations/{organization}/members": {
+            "get": {
+                "tags": [
+                    "Organizations - Members"
+                ],
+                "summary": "عرض قائمة أعضاء المؤسسة",
+                "operationId": "bb3b4674578b7be749b94a426d7ba268",
+                "parameters": [
+                    {
+                        "name": "organization",
+                        "in": "path",
+                        "description": "معرّف المؤسسة",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "description": "تصفية حسب حالة العضوية",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "active"
+                        }
+                    },
+                    {
+                        "name": "membership_type",
+                        "in": "query",
+                        "description": "تصفية حسب نوع العضوية",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "member",
+                            "enum": [
+                                "member",
+                                "staff",
+                                "learner",
+                                "instructor",
+                                "employer_representative",
+                                "partner_contact",
+                                "volunteer"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "بحث بالاسم أو البريد الإلكتروني",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "ahmed@example.com"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "رقم الصفحة للترقيم (20 عنصر لكل صفحة)",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "نجاح؛ تم جلب قائمة الأعضاء مع الترقيم"
+                    },
+                    "401": {
+                        "description": "غير مصادق عليه"
+                    },
+                    "403": {
+                        "description": "غير مسموح بعرض أعضاء المؤسسة"
+                    },
+                    "404": {
+                        "description": "المؤسسة غير موجودة"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/organizations/{organization}/members/{membership}": {
+            "delete": {
+                "tags": [
+                    "Organizations - Members"
+                ],
+                "summary": "إزالة عضو من المؤسسة وسحب أدواره",
+                "operationId": "5f3baf1d169a9eb58105a18fbe237769",
+                "parameters": [
+                    {
+                        "name": "organization",
+                        "in": "path",
+                        "description": "معرّف المؤسسة",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    },
+                    {
+                        "name": "membership",
+                        "in": "path",
+                        "description": "معرّف العضوية",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 10
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "تمت إزالة العضو وسحب أدواره بنجاح"
+                    },
+                    "401": {
+                        "description": "غير مصادق عليه"
+                    },
+                    "403": {
+                        "description": "غير مسموح بإزالة العضو أو العضوية لا تتبع للمؤسسة"
+                    },
+                    "404": {
+                        "description": "المؤسسة أو العضوية غير موجودة"
+                    },
+                    "422": {
+                        "description": "لا يمكن إزالة آخر مسؤول للمؤسسة"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "patch": {
+                "tags": [
+                    "Organizations - Members"
+                ],
+                "summary": "تعديل بيانات عضوية داخل المؤسسة",
+                "operationId": "23940db1f75bf98ba92c94fdbad901b6",
+                "parameters": [
+                    {
+                        "name": "organization",
+                        "in": "path",
+                        "description": "معرّف المؤسسة",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    },
+                    {
+                        "name": "membership",
+                        "in": "path",
+                        "description": "معرّف العضوية",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 10
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "membership_type": {
+                                        "type": "string",
+                                        "example": "instructor",
+                                        "enum": [
+                                            "member",
+                                            "staff",
+                                            "learner",
+                                            "instructor",
+                                            "employer_representative",
+                                            "partner_contact",
+                                            "volunteer"
+                                        ]
+                                    },
+                                    "title": {
+                                        "description": "المسمى الوظيفي أو الوصف داخل المؤسسة",
+                                        "type": "string",
+                                        "example": "مدرب برمجة",
+                                        "nullable": true,
+                                        "maxLength": 255
+                                    },
+                                    "status": {
+                                        "type": "string",
+                                        "example": "active",
+                                        "enum": [
+                                            "active",
+                                            "suspended"
+                                        ]
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "تم تعديل العضوية بنجاح"
+                    },
+                    "401": {
+                        "description": "غير مصادق عليه"
+                    },
+                    "403": {
+                        "description": "غير مسموح بتعديل العضوية أو لا تتبع للمؤسسة"
+                    },
+                    "404": {
+                        "description": "المؤسسة أو العضوية غير موجودة"
+                    },
+                    "422": {
+                        "description": "فشل التحقق من المدخلات"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/organizations/{organization}/leave": {
+            "post": {
+                "tags": [
+                    "Organizations - Members"
+                ],
+                "summary": "مغادرة المؤسسة من قبل العضو الحالي وسحب أدواره",
+                "operationId": "6641d6257ebbd78e4bdfe718043e2ed2",
+                "parameters": [
+                    {
+                        "name": "organization",
+                        "in": "path",
+                        "description": "معرّف المؤسسة",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "تمت مغادرة المؤسسة وسحب الأدوار بنجاح"
+                    },
+                    "401": {
+                        "description": "غير مصادق عليه"
+                    },
+                    "404": {
+                        "description": "المؤسسة أو العضوية النشطة غير موجودة"
+                    },
+                    "422": {
+                        "description": "لا يمكن إزالة آخر مسؤول للمؤسسة"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
         }
     },
     "components": {
+        "schemas": {
+            "LockedAccount": {
+                "properties": {
+                    "uuid": {
+                        "description": "SEC-06 — حساب مقفل (أو نتيجة فك القفل). بلا بريد/هاتف: المعرّف العام uuid فقط.",
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "display_name": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string",
+                        "example": "active"
+                    },
+                    "failed_login_count": {
+                        "type": "integer",
+                        "example": 5
+                    },
+                    "locked_until": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "last_login_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            }
+        },
         "securitySchemes": {
             "bearerAuth": {
                 "type": "http",
@@ -3690,8 +5167,16 @@
     },
     "tags": [
         {
+            "name": "Admin - Audit Logs",
+            "description": "Admin - Audit Logs"
+        },
+        {
             "name": "Admin Geo",
             "description": "Admin Geo"
+        },
+        {
+            "name": "Admin - Metrics",
+            "description": "Admin - Metrics"
         },
         {
             "name": "Admin - Notifications",
@@ -3700,6 +5185,10 @@
         {
             "name": "Admin Organizations",
             "description": "Admin Organizations"
+        },
+        {
+            "name": "Admin - Security Monitoring",
+            "description": "Admin - Security Monitoring"
         },
         {
             "name": "Admin - Success Stories",
@@ -3748,6 +5237,10 @@
         {
             "name": "Organizations",
             "description": "Organizations"
+        },
+        {
+            "name": "Organizations - Members",
+            "description": "Organizations - Members"
         }
     ]
 }

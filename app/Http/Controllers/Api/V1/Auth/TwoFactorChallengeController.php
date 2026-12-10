@@ -52,6 +52,7 @@ class TwoFactorChallengeController extends Controller
             new OA\Response(response: 422, description: 'فشل التحقق من المدخلات'),
             new OA\Response(response: 423, description: 'code = account_locked — الحساب مقفل مؤقتًا'),
             new OA\Response(response: 429, description: 'محاولات كثيرة'),
+            new OA\Response(response: 409, description: 'code = challenge_in_progress — نفس التحدّي أو تحدٍّ آخر لنفس الحساب قيد المعالجة في طلب متزامن؛ لا يُحسب محاولة فاشلة (R04-08)'),
         ],
     )]
     public function __invoke(TwoFactorChallengeRequest $request, TwoFactorChallengeService $challenges): JsonResponse

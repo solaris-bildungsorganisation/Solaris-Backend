@@ -11,29 +11,48 @@ class EnsureSessionIsValid
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $tokenId = $request->user()?->currentAccessToken()?->id;
+        $user = $request->user();
+        $token = $user?->currentAccessToken();
 
-        if (! $tokenId) {
+        // لا نطبق فحص الجلسة على المصادقة الوهمية المستخدمة في الاختبارات.
+        if (! $token || ! isset($token->id)) {
             return $next($request);
         }
 
-        $session = UserSession::where('personal_access_token_id', $tokenId)->first();
+        $session = UserSession::query()
+            ->where('personal_access_token_id', $token->id)
+            ->first();
 
-        // ما في سجل جلسة لهالتوكن: منكمل (توكنات قديمة قبل نظام الجلسات)
-        if (! $session) {
-            return $next($request);
+        // الرمز الذي لا يملك سجل جلسة صالحًا يُرفض.
+        if ($session === null) {
+            $token->delete();
+
+            return response()->json([
+                'message' => 'Unauthenticated.',
+            ], 401);
         }
 
-       if ($session->revoked_at || ($session->expires_at && $session->expires_at->isPast())) {
-            $request->user()->currentAccessToken()?->delete();
+        $sessionExpired = $session->expires_at === null
+            || $session->expires_at->isPast();
 
-            return response()->json(['message' => 'Unauthenticated.'], 401);
+        $tokenExpired = $token->expires_at !== null
+            && $token->expires_at->isPast();
+
+        if ($session->revoked_at !== null || $sessionExpired || $tokenExpired) {
+            $token->delete();
+
+            return response()->json([
+                'message' => 'Unauthenticated.',
+            ], 401);
         }
-        
 
-        // تحديث مرة بالدقيقة كحد أقصى
-        if (! $session->last_activity_at || $session->last_activity_at->diffInSeconds(now()) >= 60) {
-            $session->forceFill(['last_activity_at' => now()])->save();
+        if (
+            $session->last_activity_at === null
+            || $session->last_activity_at->diffInSeconds(now()) >= 60
+        ) {
+            $session->forceFill([
+                'last_activity_at' => now(),
+            ])->save();
         }
 
         return $next($request);
