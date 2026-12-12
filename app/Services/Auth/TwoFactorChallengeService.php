@@ -141,7 +141,12 @@ class TwoFactorChallengeService
                 'last_login_ip' => $request->ip(),
             ])->save();
 
-            $newToken = $user->createToken('api');
+            $newToken = $user->createToken(
+                'api',
+                ['*'],
+                now()->addDays((int) config('solaris.session_lifetime_days', 30)),
+            );
+
             $session = $this->sessions->start($user, $newToken, $request);
 
             return [$newToken->plainTextToken, $session];

@@ -17,7 +17,7 @@ Route::middleware(['auth:sanctum', 'session.valid'])->group(function () {
     Route::patch('/admin/organizations/{organization}/status', OrganizationStatusController::class);
     Route::post('/admin/organizations/{organization}/verify', OrganizationVerificationController::class);
 });
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', 'session.valid'])->group(function () {
     Route::get('/organizations/{organization}/members', [OrganizationMemberController::class, 'index']);
 
     Route::patch('/organizations/{organization}/members/{membership}', [OrganizationMemberController::class, 'update']);
@@ -27,7 +27,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/organizations/{organization}/leave', [OrganizationMemberController::class, 'leave']);
 });
 // Organization Invitations
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', 'session.valid'])->group(function () {
 
     // إنشاء دعوة
     Route::post('/organizations/{organization}/invitations', [OrganizationInvitationController::class, 'store']);
