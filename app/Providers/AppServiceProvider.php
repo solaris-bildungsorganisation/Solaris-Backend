@@ -32,9 +32,9 @@ class AppServiceProvider extends ServiceProvider
     /**
      * Bootstrap any application services.
      */
-    public function boot(): void
+       public function boot(): void
     {
-        $this->app->make(ChannelManager::class)->extend('broadcast', fn () => $this->app->make(SafeBroadcastChannel::class));
+        $this->app->make(ChannelManager::class)->extend('broadcast', fn() => $this->app->make(SafeBroadcastChannel::class));
         $this->registerAuthorizationGate();
         Gate::policy(DatabaseNotification::class, NotificationPolicy::class);
         $this->configureRateLimiting();
@@ -54,11 +54,11 @@ class AppServiceProvider extends ServiceProvider
     private function registerAuthorizationGate(): void
     {
         Gate::before(function ($user, string $ability): ?bool {
-            if (! $user instanceof User || ! RbacCatalog::isPermission($ability)) {
+            if (!$user instanceof User || !RbacCatalog::isPermission($ability)) {
                 return null;
             }
 
-            if (! app(MfaGuard::class)->allows($user, $ability)) {
+            if (!app(MfaGuard::class)->allows($user, $ability)) {
                 return false;
             }
 
@@ -90,24 +90,19 @@ class AppServiceProvider extends ServiceProvider
 
     private function configureRateLimiting(): void
     {
-        RateLimiter::for('login-auth', fn (Request $request) => [
-            Limit::perMinute(config('solaris.rate_limits.login_per_minute'))
-                ->by('ip:'.$request->ip()),
-            Limit::perMinute(config('solaris.rate_limits.login_per_minute'))
-                ->by('id:'.strtolower(trim((string) $request->input('identifier')))),
-        ]);
+        RateLimiter::for('login-auth', fn(Request $request) => Limit::perMinute(
+            config('solaris.rate_limits.login_per_minute')
+        )->by($request->ip() . '|' . strtolower((string) $request->input('email'))));
 
-        RateLimiter::for('code-auth', fn (Request $request) => [
-            Limit::perMinute(config('solaris.rate_limits.code_per_minute'))
-                ->by('ip:'.$request->ip()),
-            Limit::perMinute(config('solaris.rate_limits.code_per_minute'))
-                ->by('id:'.strtolower(trim((string) $request->input('identifier')))),
-        ]);
-        RateLimiter::for('auth-register', fn (Request $request) => Limit::perMinute(
+        RateLimiter::for('code-auth', fn(Request $request) => Limit::perMinute(
+            config('solaris.rate_limits.code_per_minute')
+        )->by($request->ip() . '|' . strtolower((string) $request->input('email'))));
+
+        RateLimiter::for('auth-register', fn(Request $request) => Limit::perMinute(
             config('solaris.rate_limits.register_per_minute')
         )->by($request->ip()));
 
-        RateLimiter::for('api', fn (Request $request) => Limit::perMinute(
+        RateLimiter::for('api', fn(Request $request) => Limit::perMinute(
             config('solaris.rate_limits.api_per_minute')
         )->by($request->user()?->getKey() ?: $request->ip()));
     }

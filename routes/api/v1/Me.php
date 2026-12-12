@@ -4,7 +4,7 @@ use App\Http\Controllers\Api\V1\Me\PasswordController;
 use App\Http\Controllers\Api\V1\Me\RegionChangeRequestController;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('me')->middleware('auth:sanctum')->group(function () {
+Route::prefix('me')->middleware(['auth:sanctum', 'session.valid'])->group(function () {
     Route::put('/password', PasswordController::class);
     Route::get('/region-change-requests', [RegionChangeRequestController::class, 'index']);
     Route::post('/region-change-requests', [RegionChangeRequestController::class, 'store']);

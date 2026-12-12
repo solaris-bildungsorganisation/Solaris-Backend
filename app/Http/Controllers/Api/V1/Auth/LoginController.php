@@ -157,7 +157,7 @@ class LoginController extends Controller
             ]);
         }
 
-        $user->failed_login_count = 0;
+                $user->failed_login_count = 0;
         $user->locked_until = null;
         $user->last_login_at = now();
         $user->last_login_ip = $request->ip();
@@ -166,7 +166,16 @@ class LoginController extends Controller
         $sessions = app(SessionService::class);
         $isNewDevice = $sessions->isNewDevice($user, $request);
 
-        $newToken = $user->createToken('api');
+        $expiresAt = now()->addDays(
+            (int) config('solaris.session_lifetime_days', 30),
+        );
+
+        $newToken = $user->createToken(
+            'api',
+            ['*'],
+            $expiresAt,
+        );
+
         $session = $sessions->start($user, $newToken, $request);
         $events->loginSucceeded($user, $session, 'password', $request);
 
@@ -175,7 +184,6 @@ class LoginController extends Controller
         }
 
         $token = $newToken->plainTextToken;
-
         return response()->json([
             'message' => '.تم تسجيل الدخول بنجاح',
             'token_type' => 'Bearer',

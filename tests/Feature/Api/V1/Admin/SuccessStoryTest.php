@@ -1,7 +1,6 @@
 <?php
 
 namespace Tests\Feature\Api\V1\Admin;
-
 use App\Models\AccessScope;
 use App\Models\Role;
 use App\Models\SuccessStory;
@@ -136,7 +135,7 @@ class SuccessStoryTest extends TestCase
             'published_at' => null,
         ]);
 
-        $response = $this->getJson('/api/v1/success-stories/'.$published->uuid)
+        $response = $this->getJson('/api/v1/success-stories/' . $published->uuid)
             ->assertOk()
             ->assertJsonPath('data.uuid', $published->uuid);
 
@@ -147,10 +146,10 @@ class SuccessStoryTest extends TestCase
         $this->assertArrayNotHasKey('subject_user_id', $publicData);
         $this->assertArrayNotHasKey('consent_status', $publicData);
 
-        $this->getJson('/api/v1/success-stories/'.$draft->uuid)
+        $this->getJson('/api/v1/success-stories/' . $draft->uuid)
             ->assertNotFound();
 
-        $this->getJson('/api/v1/success-stories/'.Str::uuid())
+        $this->getJson('/api/v1/success-stories/' . Str::uuid())
             ->assertNotFound();
     }
 
@@ -271,6 +270,17 @@ class SuccessStoryTest extends TestCase
     private function makePlatformAdmin(string $emailPrefix): User
     {
         $user = $this->makeUser($emailPrefix);
+
+        // platform_admin يعمل ضمن سياق administration؛ اجعله السياق النشط الافتراضي للاختبار.
+        $administrationContextId = \Illuminate\Support\Facades\DB::table('contexts')
+            ->where('key', 'administration')
+            ->value('id');
+
+        $this->assertNotNull(
+            $administrationContextId,
+            'يجب أن يكون سياق administration موجودًا بعد تشغيل ContextSeeder.'
+        );
+
         $registrar = app(PermissionRegistrar::class);
 
         // الأدوار المعرّفة في RoleSeeder عامة، لذلك نبحث عنها مع scope_id = null.
@@ -318,7 +328,7 @@ class SuccessStoryTest extends TestCase
             'first_name' => 'ADMIN05',
             'last_name' => 'Test User',
             'display_name' => 'ADMIN-05 Test User',
-            'email' => $emailPrefix.'-'.Str::uuid().'@example.test',
+            'email' => $emailPrefix . '-' . Str::uuid() . '@example.test',
             'password' => Hash::make('Password-for-tests-123!'),
             'status' => 'active',
         ]);
