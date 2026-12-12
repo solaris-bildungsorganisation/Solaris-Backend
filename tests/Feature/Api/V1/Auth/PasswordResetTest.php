@@ -10,6 +10,7 @@ use App\Models\VerificationCode;
 use App\Services\VerificationCodeService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 use App\Services\Notifications\NotificationService;
 use Mockery;
@@ -61,7 +62,44 @@ $this->assertDatabaseHas('auth_events', [
     'event' => 'password_reset_requested',
 ]);
 }
+public function test_password_reset_notification_failure_does_not_log_exception_message(): void
+{
+    $user = User::query()->create([
+        'first_name' => 'Test',
+        'last_name' => 'User',
+        'email' => 'notification-log@example.com',
+        'password' => 'secret-password',
+    ]);
 
+    $notificationService = Mockery::mock(NotificationService::class);
+
+    $notificationService->shouldReceive('send')
+        ->once()
+        ->withArgs(fn ($notifiable, $type) =>
+            $notifiable->is($user)
+            && $type === 'account.password_reset'
+        )
+        ->andThrow(new RuntimeException('Sensitive notification failure'));
+
+    $this->app->instance(NotificationService::class, $notificationService);
+
+    Log::shouldReceive('warning')
+        ->once()
+        ->with(
+            'Failed to send password reset code notification.',
+            Mockery::on(fn ($context) =>
+                $context['user_id'] === $user->getKey()
+                && $context['exception'] === RuntimeException::class
+                && !isset($context['error'])
+            )
+        );
+
+    $response = $this->postJson('/api/v1/auth/password/forgot', [
+        'identifier' => $user->email,
+    ]);
+
+    $response->assertStatus(202);
+}
    public function test_it_returns_the_same_response_without_creating_a_code_for_an_unknown_identifier(): void
 {
     $existingUser = User::query()->create([
