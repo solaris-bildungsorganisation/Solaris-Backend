@@ -131,6 +131,30 @@ $this->assertSame(1, AuthEvent::query()->where('event', 'password_reset_requeste
         $this->assertSame(0, $result['verificationCode']->fresh()->attempts);
     }
 
+    public function test_it_rejects_an_expired_code_even_when_another_code_is_usable(): void
+{
+    $service = app(VerificationCodeService::class);
+
+    $expiredResult = $service->issue('email', 'expired@example.com');
+    $expiredResult['verificationCode']
+        ->forceFill(['expires_at' => now()->subMinute()])
+        ->save();
+
+    $service->issue('email', 'valid@example.com');
+
+    $this->assertFalse(
+        $service->verify(
+            $expiredResult['verificationCode'],
+            $expiredResult['code'],
+        )
+    );
+
+    $expiredCode = $expiredResult['verificationCode']->fresh();
+
+    $this->assertSame(0, $expiredCode->attempts);
+    $this->assertNull($expiredCode->consumed_at);
+    }
+
     public function test_it_rejects_the_correct_code_after_five_incorrect_attempts(): void
     {
         $result = app(VerificationCodeService::class)->issue('email', 'user@example.com');
@@ -191,7 +215,7 @@ $notificationService->shouldReceive('send')
             'event' => 'password_reset_completed',
         ]);
     }
-public function test_password_reset_succeeds_when_notification_fails(): void
+    public function test_password_reset_succeeds_when_notification_fails(): void
 {
     $user = User::query()->create([
         'first_name' => 'Test',
@@ -227,7 +251,7 @@ public function test_password_reset_succeeds_when_notification_fails(): void
     $this->assertTrue(
         Hash::check('new-password-123', $user->fresh()->getRawOriginal('password'))
     );
-}
+    }
     public function test_it_rejects_an_invalid_reset_code_without_changing_the_password(): void
     {
         $user = User::query()->create([
