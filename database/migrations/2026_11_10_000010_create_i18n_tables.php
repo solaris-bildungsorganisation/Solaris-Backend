@@ -14,7 +14,6 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // FR-I18N-004: لغات المستخدم ومستويات إتقانه — مستقلة عن لغة الواجهة
         Schema::create('user_languages', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
@@ -24,7 +23,6 @@ return new class extends Migration
             $table->string('source', 20)->default('self_declared')->comment('self_declared | assessed | certified');
             $table->timestamp('verified_at')->nullable();
             $table->timestamps();
-
             $table->unique(['user_id', 'language_id']);
             $table->index(['user_id', 'proficiency']);
             $table->comment('FR-I18N-004 — كفاءة المستخدم اللغوية');
@@ -36,7 +34,6 @@ return new class extends Migration
             CHECK (proficiency IN ('A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'native'))
         ");
 
-        // FR-I18N-006: متطلبات اللغة لبرنامج/دورة/فرصة (polymorphic — الجداول الهدف تأتي في موجات لاحقة)
         Schema::create('language_requirements', function (Blueprint $table) {
             $table->id();
             $table->morphs('requirable');
@@ -45,12 +42,13 @@ return new class extends Migration
             $table->boolean('is_mandatory')->default(true);
             $table->string('purpose', 20)->default('instruction')->comment('instruction | prerequisite');
             $table->timestamps();
-
-            $table->unique(['requirable_type', 'requirable_id', 'language_id'], 'lang_req_requirable_lang_unique');
+            $table->unique(
+                ['requirable_type', 'requirable_id', 'language_id'],
+                'lang_req_requirable_lang_unique'
+            );
             $table->comment('FR-I18N-006 — متطلبات اللغة للبرنامج/الدورة/الفرصة');
         });
 
-        // FR-I18N-007/008: ترجمات قابلة للإدارة خارج منطق التطبيق
         Schema::create('ui_translations', function (Blueprint $table) {
             $table->id();
             $table->string('group', 50)->comment('validation | errors | notifications | emails | frontend');
@@ -59,7 +57,6 @@ return new class extends Migration
             $table->text('value');
             $table->foreignId('updated_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamps();
-
             $table->unique(['group', 'key', 'language_id']);
             $table->comment('FR-I18N-007/008 — ترجمات الواجهة والرسائل');
         });

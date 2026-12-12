@@ -5,7 +5,7 @@ use App\Http\Controllers\Api\V1\Me\LanguageController;
 use App\Http\Controllers\Api\V1\Me\ProfileController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', 'session.valid'])->group(function () {
 
     Route::get('/me', [ProfileController::class, 'show']);
     Route::patch('/me', [ProfileController::class, 'update']);

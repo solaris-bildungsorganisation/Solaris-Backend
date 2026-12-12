@@ -7,14 +7,20 @@ use App\Http\Requests\Me\ChangePasswordRequest;
 use App\Models\AuthEvent;
 use App\Models\PasswordHistory;
 use App\Models\UserSession;
+use App\Services\Notifications\NotificationService;
 use App\Services\SessionService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class PasswordController extends Controller
 {
-    public function __invoke(ChangePasswordRequest $request, SessionService $sessionService)
-    {
+    public function __invoke(
+        ChangePasswordRequest $request,
+        SessionService $sessionService,
+        NotificationService $notificationService,
+    ) {
         $user = $request->user();
         $newPassword = $request->string('password')->toString();
         $currentToken = $user?->currentAccessToken();
@@ -22,7 +28,18 @@ class PasswordController extends Controller
             ? UserSession::query()->where('personal_access_token_id', $currentToken->getKey())->first()
             : null;
 
-        if (! $user || ! Hash::check($request->string('current_password')->toString(), $user->getRawOriginal('password'))) {
+        if (! $user) {
+            return $this->invalidPasswordResponse();
+        }
+
+        if (! Hash::check($request->string('current_password')->toString(), $user->getRawOriginal('password'))) {
+            AuthEvent::query()->create([
+                'user_id' => $user->getKey(),
+                'event' => 'password_change_failed',
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+            ]);
+
             return $this->invalidPasswordResponse();
         }
 
@@ -64,6 +81,13 @@ class PasswordController extends Controller
         });
 
         $sessionService->revokeAllExcept($user, $currentSession, $user, 'password_changed');
+        try {
+            $notificationService->send($user, 'security.password_changed');
+        } catch (Throwable $exception) {
+            Log::warning('Failed to send password changed notification.', [
+                'user_id' => $user->getKey(),
+            ]);
+        }
 
         return response()->json([
             'message' => 'تم تغيير كلمة المرور بنجاح.',
