@@ -12,6 +12,7 @@ use Carbon\CarbonInterface;
 use Database\Seeders\Rbac\RbacCatalog;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\PermissionRegistrar;
+use App\Events\UserRolesChanged;
 
 /**
  * RoleAssignmentService — يطبّق ورقة "إسناد الأدوار" (FR-AUTH-005, 014, 022 · BR-AUTH-004).
@@ -61,7 +62,18 @@ class RoleAssignmentService
         });
 
         $this->flush($target);
-event(new UserRolesChanged($target->fresh(), 'assigned', $role->name, (int) $scope->getKey(), $actor->getKey()));
+
+        DB::afterCommit(function () use ($target, $role, $scope, $actor) {
+
+            event(new UserRolesChanged(
+                user: $target->fresh(),
+                action: 'assigned',
+                role: $role->name,
+                scopeId: (int) $scope->getKey(),
+                actorId: $actor->getKey(),
+            ));
+
+        });
     }
 
     /** @throws RoleAssignmentException */
@@ -79,7 +91,18 @@ event(new UserRolesChanged($target->fresh(), 'assigned', $role->name, (int) $sco
         });
 
         $this->flush($target);
-        event(new UserRolesChanged($target->fresh(), 'revoked', $role->name, (int) $scope->getKey(), $actor->getKey()));
+
+        DB::afterCommit(function () use ($target, $role, $scope, $actor) {
+
+            event(new UserRolesChanged(
+                user: $target->fresh(),
+                action: 'revoked',
+                role: $role->name,
+                scopeId: (int) $scope->getKey(),
+                actorId: $actor->getKey(),
+            ));
+
+        });
     }
 
     /** نفس فحوص assign دون كتابة — لـ FormRequest::authorize() أو لإظهار الأزرار. */
@@ -113,6 +136,16 @@ event(new UserRolesChanged($target->fresh(), 'assigned', $role->name, (int) $sco
         DB::transaction(function () use ($target, $role, $scope, $reason) {
             $this->write($target, $role, $scope, null, $reason, null);
             $this->audit(null, $target, $role, $scope, 'role_assigned', $reason);
+
+            DB::afterCommit(function () use ($target, $role, $scope) {
+                event(new UserRolesChanged(
+                    user: $target->fresh(),
+                    action: 'assigned',
+                    role: $role->name,
+                    scopeId: (int) $scope->getKey(),
+                    actorId: null,
+                ));
+            });
         });
 
         $this->flush($target);

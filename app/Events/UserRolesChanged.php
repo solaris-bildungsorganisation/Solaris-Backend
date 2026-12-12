@@ -16,4 +16,5 @@ class UserRolesChanged
         public readonly string $role,
         public readonly int $scopeId,
         public readonly int|string|null $actorId = null,
-    ) {} }
+    ) {}
+}
