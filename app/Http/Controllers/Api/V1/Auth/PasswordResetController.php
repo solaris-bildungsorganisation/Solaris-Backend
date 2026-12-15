@@ -52,7 +52,7 @@ class PasswordResetController extends Controller
     } catch (Throwable $e) {
         Log::warning('Failed to send password reset code notification.', [
             'user_id' => $user->getKey(),
-            'error' => $e->getMessage(),
+            'exception' => $e::class,
         ]);
     }
 }
