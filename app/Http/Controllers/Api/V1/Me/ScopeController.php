@@ -24,10 +24,47 @@ class ScopeController extends Controller
         path: '/v1/me/scopes',
         tags: ['Me'],
         summary: 'النطاقات التي أملك فيها أدوارًا (للاختيار منها)',
-        security: [['bearerAuth' => []]],
+        security: [['sanctum' => []]],
+        parameters: [new OA\Parameter(ref: '#/components/parameters/AcceptLanguage')],
         responses: [
-            new OA\Response(response: 200, description: 'قائمة النطاقات؛ النطاق العام دائمًا موجود، و active يحدد الفعّال حاليًا'),
-            new OA\Response(response: 401, description: 'التوكن مفقود أو غير صالح'),
+            new OA\Response(
+                response: 200,
+                description: 'قائمة النطاقات؛ النطاق العام دائمًا موجود، و active يحدد الفعّال حاليًا',
+                content: new OA\JsonContent(
+                    example: [
+                        'data' => [
+                            [
+                                'id' => 1,
+                                'type' => 'global',
+                                'country_id' => null,
+                                'region_id' => null,
+                                'organization' => null,
+                                'roles' => ['platform_admin'],
+                                'active' => false,
+                            ],
+                            [
+                                'id' => 4,
+                                'type' => 'organization',
+                                'country_id' => null,
+                                'region_id' => null,
+                                'organization' => [
+                                    'uuid' => '550e8400-e29b-41d4-a716-446655440000',
+                                    'name' => 'Solaris Learning Center',
+                                ],
+                                'roles' => ['organization_admin'],
+                                'active' => true,
+                            ],
+                        ],
+                        'meta' => [
+                            'contexts' => [
+                                ['id' => 11, 'key' => 'administration', 'is_default' => true, 'active' => true],
+                                ['id' => 12, 'key' => 'organization', 'is_default' => false, 'active' => false],
+                            ],
+                        ],
+                    ],
+                ),
+            ),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
         ]
     )]
     public function index(Request $request): JsonResponse
@@ -49,7 +86,8 @@ class ScopeController extends Controller
         path: '/v1/me/scope',
         tags: ['Me'],
         summary: 'تفعيل نطاق للجلسة الحالية',
-        security: [['bearerAuth' => []]],
+        security: [['sanctum' => []]],
+        parameters: [new OA\Parameter(ref: '#/components/parameters/AcceptLanguage')],
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(required: ['scope_id'], properties: [
@@ -59,9 +97,53 @@ class ScopeController extends Controller
             ])
         ),
         responses: [
-            new OA\Response(response: 200, description: 'تم التفعيل؛ الاستجابة = صلاحياتي في النطاق الجديد (مثل GET /me/permissions)'),
-            new OA\Response(response: 409, description: 'التوكن غير مرتبط بجلسة'),
-            new OA\Response(response: 422, description: 'نطاق أو سياق غير متاح لك'),
+            new OA\Response(
+                response: 200,
+                description: 'تم التفعيل؛ الاستجابة = صلاحياتي في النطاق الجديد (مثل GET /me/permissions)',
+                content: new OA\JsonContent(
+                    example: [
+                        'data' => [
+                            'context' => ['id' => 12, 'key' => 'organization'],
+                            'scope' => [
+                                'id' => 4,
+                                'type' => 'organization',
+                                'country_id' => null,
+                                'region_id' => null,
+                                'organization_uuid' => '550e8400-e29b-41d4-a716-446655440000',
+                            ],
+                            'is_super_admin' => false,
+                            'roles' => [
+                                [
+                                    'name' => 'organization_admin',
+                                    'rank' => 50,
+                                    'scope_id' => 4,
+                                    'scope_type' => 'organization',
+                                    'counted' => true,
+                                    'expires_at' => null,
+                                ],
+                            ],
+                            'permissions' => ['dashboard.view', 'organization.view', 'users.view'],
+                            'mfa_required' => [],
+                            'mfa' => [
+                                'mode' => 'warn',
+                                'enforced' => false,
+                                'two_factor_enabled' => true,
+                                'confirmed' => true,
+                            ],
+                        ],
+                    ],
+                ),
+            ),
+            new OA\Response(
+                response: 409,
+                description: 'التوكن غير مرتبط بجلسة',
+                content: new OA\JsonContent(
+                    ref: '#/components/schemas/Error',
+                    example: ['message' => 'التوكن الحالي غير مرتبط بجلسة. سجّل الدخول من جديد.'],
+                ),
+            ),
+            new OA\Response(response: 422, ref: '#/components/responses/ValidationError'),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
         ]
     )]
     public function store(Request $request, AccessResolver $resolver, MfaGuard $mfa): JsonResponse

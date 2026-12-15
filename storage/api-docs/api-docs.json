@@ -3944,6 +3944,11 @@
                 "summary": "صلاحياتي الفعلية في السياق والنطاق الفعّالين",
                 "description": "الصلاحيات الفعلية = أدوار النطاق العام ∪ أدوار النطاق الفعّال، مفلترة بالسياق الفعّال (الصلاحيات الذاتية تسري دائمًا). mfa_required: الصلاحيات التي تتطلب MFA (في وضع warn تُسمح مع تسجيل تحذير — القرار D8). mfa.confirmed = للجلسة تحقق 2FA حديث (step-up خلال 15 دقيقة عبر POST /v1/me/2fa/verify)؛ mfa.enforced = الرفض مفعّل لهذا المستخدم.",
                 "operationId": "a703339c39ffa2c242f5ae1f8f580df5",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "نجاح",
@@ -4004,12 +4009,12 @@
                         }
                     },
                     "401": {
-                        "description": "التوكن مفقود أو غير صالح"
+                        "$ref": "#/components/responses/Unauthorized"
                     }
                 },
                 "security": [
                     {
-                        "bearerAuth": []
+                        "sanctum": []
                     }
                 ]
             }
@@ -4243,17 +4248,72 @@
                 ],
                 "summary": "النطاقات التي أملك فيها أدوارًا (للاختيار منها)",
                 "operationId": "bd76dbecf1aa3f1f5e0232702eecd496",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    }
+                ],
                 "responses": {
                     "200": {
-                        "description": "قائمة النطاقات؛ النطاق العام دائمًا موجود، و active يحدد الفعّال حاليًا"
+                        "description": "قائمة النطاقات؛ النطاق العام دائمًا موجود، و active يحدد الفعّال حاليًا",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "data": [
+                                        {
+                                            "id": 1,
+                                            "type": "global",
+                                            "country_id": null,
+                                            "region_id": null,
+                                            "organization": null,
+                                            "roles": [
+                                                "platform_admin"
+                                            ],
+                                            "active": false
+                                        },
+                                        {
+                                            "id": 4,
+                                            "type": "organization",
+                                            "country_id": null,
+                                            "region_id": null,
+                                            "organization": {
+                                                "uuid": "550e8400-e29b-41d4-a716-446655440000",
+                                                "name": "Solaris Learning Center"
+                                            },
+                                            "roles": [
+                                                "organization_admin"
+                                            ],
+                                            "active": true
+                                        }
+                                    ],
+                                    "meta": {
+                                        "contexts": [
+                                            {
+                                                "id": 11,
+                                                "key": "administration",
+                                                "is_default": true,
+                                                "active": true
+                                            },
+                                            {
+                                                "id": 12,
+                                                "key": "organization",
+                                                "is_default": false,
+                                                "active": false
+                                            }
+                                        ]
+                                    }
+                                }
+                            }
+                        }
                     },
                     "401": {
-                        "description": "التوكن مفقود أو غير صالح"
+                        "$ref": "#/components/responses/Unauthorized"
                     }
                 },
                 "security": [
                     {
-                        "bearerAuth": []
+                        "sanctum": []
                     }
                 ]
             }
@@ -4265,6 +4325,11 @@
                 ],
                 "summary": "تفعيل نطاق للجلسة الحالية",
                 "operationId": "9232d36176fb8c735a7c7a82545cfa94",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    }
+                ],
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -4292,18 +4357,74 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "تم التفعيل؛ الاستجابة = صلاحياتي في النطاق الجديد (مثل GET /me/permissions)"
+                        "description": "تم التفعيل؛ الاستجابة = صلاحياتي في النطاق الجديد (مثل GET /me/permissions)",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "data": {
+                                        "context": {
+                                            "id": 12,
+                                            "key": "organization"
+                                        },
+                                        "scope": {
+                                            "id": 4,
+                                            "type": "organization",
+                                            "country_id": null,
+                                            "region_id": null,
+                                            "organization_uuid": "550e8400-e29b-41d4-a716-446655440000"
+                                        },
+                                        "is_super_admin": false,
+                                        "roles": [
+                                            {
+                                                "name": "organization_admin",
+                                                "rank": 50,
+                                                "scope_id": 4,
+                                                "scope_type": "organization",
+                                                "counted": true,
+                                                "expires_at": null
+                                            }
+                                        ],
+                                        "permissions": [
+                                            "dashboard.view",
+                                            "organization.view",
+                                            "users.view"
+                                        ],
+                                        "mfa_required": [],
+                                        "mfa": {
+                                            "mode": "warn",
+                                            "enforced": false,
+                                            "two_factor_enabled": true,
+                                            "confirmed": true
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     },
                     "409": {
-                        "description": "التوكن غير مرتبط بجلسة"
+                        "description": "التوكن غير مرتبط بجلسة",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                },
+                                "example": {
+                                    "message": "التوكن الحالي غير مرتبط بجلسة. سجّل الدخول من جديد."
+                                }
+                            }
+                        }
                     },
                     "422": {
-                        "description": "نطاق أو سياق غير متاح لك"
+                        "$ref": "#/components/responses/ValidationError"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
                     }
                 },
                 "security": [
                     {
-                        "bearerAuth": []
+                        "sanctum": []
                     }
                 ]
             }

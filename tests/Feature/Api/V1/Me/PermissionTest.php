@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api\V1\Me;
 
+use App\Http\Middleware\EnsureSessionIsValid;
 use App\Models\User;
 use Database\Seeders\Rbac\RbacCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -22,6 +23,23 @@ class PermissionTest extends TestCase
     public function test_requires_authentication(): void
     {
         $this->getJson('/api/v1/me/permissions')->assertUnauthorized();
+    }
+
+    public function test_scope_routes_require_authentication(): void
+    {
+        $this->getJson('/api/v1/me/scopes')->assertUnauthorized();
+        $this->postJson('/api/v1/me/scope', ['scope_id' => 1])->assertUnauthorized();
+    }
+
+    public function test_switching_scope_requires_a_session_bound_to_the_token(): void
+    {
+        $user = User::factory()->create();
+        $token = $user->createToken('without-session')->plainTextToken;
+
+        $this->withoutMiddleware(EnsureSessionIsValid::class);
+        $this->withToken($token)
+            ->postJson('/api/v1/me/scope', ['scope_id' => 1])
+            ->assertStatus(409);
     }
 
     public function test_learner_gets_self_service_permissions_only(): void
