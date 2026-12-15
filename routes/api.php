@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\LookupController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -23,4 +24,8 @@ Route::prefix('v1')->group(function () {
     foreach (glob(__DIR__.'/api/v1/*.php') as $file) {
         require $file;
     }
+});
+
+Route::middleware('throttle:api')->group(function () {
+     Route::get('/v1/lookups', [LookupController::class, 'index']);
 });
