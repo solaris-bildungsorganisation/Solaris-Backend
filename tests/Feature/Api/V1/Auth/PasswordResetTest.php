@@ -406,8 +406,68 @@ $notificationService->shouldReceive('send')
         $this->assertDatabaseMissing('personal_access_tokens', ['id' => $secondToken->accessToken->id]);
     }
 
+    public function test_nv2_constant_hash_checks_and_code_preservation_on_reused_password(): void
+    {
+        $oldPassword = 'current-password-123';
+        $user = User::query()->create([
+            'first_name' => 'NV2',
+            'last_name' => 'User',
+            'email' => 'nv2-test@example.com',
+            'password' => $oldPassword,
+        ]);
+
+        $result = app(VerificationCodeService::class)->issue('email', $user->email, $user->getKey());
+
+       $hashCheckCount = 0;
+$hashManager = app('hash');
+
+Hash::partialMock();
+
+Hash::shouldReceive('make')
+    ->andReturnUsing(fn ($value) => $hashManager->make($value));
+
+Hash::shouldReceive('check')
+    ->andReturnUsing(function ($value, $hashedValue) use (&$hashCheckCount, $hashManager) {
+        $hashCheckCount++;
+
+        return $hashManager->check($value, $hashedValue);
+    });
+
+$this->app->instance('hash', $hashManager);
+
+        // 1. إعادة استخدام كلمة المرور الحالية: يجب فحص 6 مرات بالضبط، ورفض الطلب دون استهلاك الرمز
+        $response = $this->postJson('/api/v1/auth/password/reset', [
+            'identifier' => $user->email,
+            'code' => $result['code'],
+            'password' => $oldPassword,
+            'password_confirmation' => $oldPassword,
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJson(['message' => 'تعذر إعادة تعيين كلمة المرور بالبيانات المقدمة.']);
+
+        $this->assertSame(7, $hashCheckCount, 'يجب تنفيذ 6 فحوص لكلمات المرور وفحص إضافي لرمز التحقق');
+        $this->assertNull($result['verificationCode']->fresh()->consumed_at, 'يجب عدم استهلاك رمز التحقق عند رفض كلمة المرور المكررة');
+
+        // 2. معرف غير موجود: يجب أيضاً تنفيذ 6 عمليات Hash::check بالضبط
+        $hashCheckCount = 0;
+        $unknownResponse = $this->postJson('/api/v1/auth/password/reset', [
+            'identifier' => 'nonexistent@example.com',
+            'code' => '123456',
+            'password' => 'some-new-password-123',
+            'password_confirmation' => 'some-new-password-123',
+        ]);
+
+        $unknownResponse->assertStatus(422)
+            ->assertJson(['message' => 'تعذر إعادة تعيين كلمة المرور بالبيانات المقدمة.']);
+
+        $this->assertSame(6, $hashCheckCount, 'يجب تنفيذ 6 عمليات Hash::check بالضبط عند عدم وجود المستخدم');
+    }
+
+
     private function getCodeCount(): int
     {
         return VerificationCode::query()->count();
     }
+
 }
