@@ -765,6 +765,9 @@
                 "operationId": "121586998754a8f09303dd3ff3b62b76",
                 "parameters": [
                     {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    },
+                    {
                         "name": "type",
                         "in": "query",
                         "description": "معرّف نوع الإشعار أو مفتاحه",
@@ -819,20 +822,69 @@
                                         }
                                     },
                                     "type": "object"
+                                },
+                                "example": {
+                                    "data": [
+                                        {
+                                            "id": 12,
+                                            "notification_type_id": 5,
+                                            "channel_id": 1,
+                                            "language_id": 1,
+                                            "subject": "تسجيل دخول جديد",
+                                            "body": "تم تسجيل الدخول إلى حسابك من جهاز جديد.",
+                                            "version": 1,
+                                            "is_active": true,
+                                            "created_at": "2026-12-15T10:00:00.000000Z",
+                                            "updated_at": "2026-12-15T10:00:00.000000Z",
+                                            "type": {
+                                                "id": 5,
+                                                "key": "security.new_login",
+                                                "name": {
+                                                    "ar": "تسجيل دخول جديد",
+                                                    "en": "New sign-in"
+                                                },
+                                                "sensitivity": "personal"
+                                            },
+                                            "channel": {
+                                                "id": 1,
+                                                "key": "in_app",
+                                                "name": {
+                                                    "ar": "داخل المنصة",
+                                                    "en": "In-app"
+                                                },
+                                                "supports_sensitive": true
+                                            },
+                                            "language": {
+                                                "id": 1,
+                                                "code": "ar",
+                                                "name": {
+                                                    "ar": "العربية",
+                                                    "en": "Arabic"
+                                                }
+                                            },
+                                            "updater": {
+                                                "uuid": "550e8400-e29b-41d4-a716-446655440000",
+                                                "name": "Admin User"
+                                            }
+                                        }
+                                    ]
                                 }
                             }
                         }
                     },
                     "401": {
-                        "description": "غير مصرح بالدخول"
+                        "$ref": "#/components/responses/Unauthorized"
                     },
                     "403": {
-                        "description": "ليس لديك صلاحية عرض قوالب الإشعارات"
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
                     }
                 },
                 "security": [
                     {
-                        "bearerAuth": []
+                        "sanctum": []
                     }
                 ]
             },
@@ -842,6 +894,11 @@
                 ],
                 "summary": "إنشاء إصدار جديد من قالب إشعار",
                 "operationId": "8ff3a3fc27f77e2ebe539aa7bf403dd7",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    }
+                ],
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -877,6 +934,13 @@
                                     }
                                 },
                                 "type": "object"
+                            },
+                            "example": {
+                                "notification_type_id": 5,
+                                "channel_id": 1,
+                                "language_id": 1,
+                                "subject": "تسجيل دخول جديد",
+                                "body": "تم تسجيل الدخول إلى حسابك من جهاز جديد."
                             }
                         }
                     }
@@ -893,23 +957,67 @@
                                         }
                                     },
                                     "type": "object"
+                                },
+                                "example": {
+                                    "data": {
+                                        "id": 12,
+                                        "notification_type_id": 5,
+                                        "channel_id": 1,
+                                        "language_id": 1,
+                                        "subject": "تسجيل دخول جديد",
+                                        "body": "تم تسجيل الدخول إلى حسابك من جهاز جديد.",
+                                        "version": 1,
+                                        "is_active": true,
+                                        "created_at": "2026-12-15T10:00:00.000000Z",
+                                        "updated_at": "2026-12-15T10:00:00.000000Z",
+                                        "type": {
+                                            "id": 5,
+                                            "key": "security.new_login",
+                                            "name": {
+                                                "ar": "تسجيل دخول جديد",
+                                                "en": "New sign-in"
+                                            },
+                                            "sensitivity": "personal"
+                                        },
+                                        "channel": {
+                                            "id": 1,
+                                            "key": "in_app",
+                                            "name": {
+                                                "ar": "داخل المنصة",
+                                                "en": "In-app"
+                                            },
+                                            "supports_sensitive": true
+                                        },
+                                        "language": {
+                                            "id": 1,
+                                            "code": "ar",
+                                            "name": {
+                                                "ar": "العربية",
+                                                "en": "Arabic"
+                                            }
+                                        },
+                                        "updater": {
+                                            "uuid": "550e8400-e29b-41d4-a716-446655440000",
+                                            "name": "Admin User"
+                                        }
+                                    }
                                 }
                             }
                         }
                     },
                     "401": {
-                        "description": "غير مصرح بالدخول"
+                        "$ref": "#/components/responses/Unauthorized"
                     },
                     "403": {
-                        "description": "ليس لديك صلاحية إنشاء قالب إشعار"
+                        "$ref": "#/components/responses/Forbidden"
                     },
                     "422": {
-                        "description": "فشل التحقق من المدخلات أو قيود حساسية القنوات"
+                        "$ref": "#/components/responses/ValidationError"
                     }
                 },
                 "security": [
                     {
-                        "bearerAuth": []
+                        "sanctum": []
                     }
                 ]
             }
@@ -922,6 +1030,9 @@
                 "summary": "تحديث حالة قالب إشعار",
                 "operationId": "ee979f26b22a9fad3384a0643f5faff5",
                 "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    },
                     {
                         "name": "template",
                         "in": "path",
@@ -946,6 +1057,9 @@
                                     }
                                 },
                                 "type": "object"
+                            },
+                            "example": {
+                                "is_active": false
                             }
                         }
                     }
@@ -962,26 +1076,70 @@
                                         }
                                     },
                                     "type": "object"
+                                },
+                                "example": {
+                                    "data": {
+                                        "id": 12,
+                                        "notification_type_id": 5,
+                                        "channel_id": 1,
+                                        "language_id": 1,
+                                        "subject": "تسجيل دخول جديد",
+                                        "body": "تم تسجيل الدخول إلى حسابك من جهاز جديد.",
+                                        "version": 1,
+                                        "is_active": false,
+                                        "created_at": "2026-12-15T10:00:00.000000Z",
+                                        "updated_at": "2026-12-15T10:30:00.000000Z",
+                                        "type": {
+                                            "id": 5,
+                                            "key": "security.new_login",
+                                            "name": {
+                                                "ar": "تسجيل دخول جديد",
+                                                "en": "New sign-in"
+                                            },
+                                            "sensitivity": "personal"
+                                        },
+                                        "channel": {
+                                            "id": 1,
+                                            "key": "in_app",
+                                            "name": {
+                                                "ar": "داخل المنصة",
+                                                "en": "In-app"
+                                            },
+                                            "supports_sensitive": true
+                                        },
+                                        "language": {
+                                            "id": 1,
+                                            "code": "ar",
+                                            "name": {
+                                                "ar": "العربية",
+                                                "en": "Arabic"
+                                            }
+                                        },
+                                        "updater": {
+                                            "uuid": "550e8400-e29b-41d4-a716-446655440000",
+                                            "name": "Admin User"
+                                        }
+                                    }
                                 }
                             }
                         }
                     },
                     "401": {
-                        "description": "غير مصرح بالدخول"
+                        "$ref": "#/components/responses/Unauthorized"
                     },
                     "403": {
-                        "description": "ليس لديك صلاحية تحديث القالب"
+                        "$ref": "#/components/responses/Forbidden"
                     },
                     "404": {
-                        "description": "القالب غير موجود"
+                        "$ref": "#/components/responses/NotFound"
                     },
                     "422": {
-                        "description": "فشل التحقق من المدخلات"
+                        "$ref": "#/components/responses/ValidationError"
                     }
                 },
                 "security": [
                     {
-                        "bearerAuth": []
+                        "sanctum": []
                     }
                 ]
             }
@@ -994,6 +1152,9 @@
                 "summary": "معاينة قالب إشعار",
                 "operationId": "2aaf31273e09d975cfb1f877b4790564",
                 "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    },
                     {
                         "name": "template",
                         "in": "path",
@@ -1017,6 +1178,12 @@
                                     }
                                 },
                                 "type": "object"
+                            },
+                            "example": {
+                                "data": {
+                                    "name": "Firas",
+                                    "message": "ABC"
+                                }
                             }
                         }
                     }
@@ -1042,26 +1209,32 @@
                                         }
                                     },
                                     "type": "object"
+                                },
+                                "example": {
+                                    "data": {
+                                        "subject": "Hello Firas",
+                                        "body": "Code ABC"
+                                    }
                                 }
                             }
                         }
                     },
                     "401": {
-                        "description": "غير مصرح بالدخول"
+                        "$ref": "#/components/responses/Unauthorized"
                     },
                     "403": {
-                        "description": "ليس لديك صلاحية معاينة القالب"
+                        "$ref": "#/components/responses/Forbidden"
                     },
                     "404": {
-                        "description": "القالب غير موجود"
+                        "$ref": "#/components/responses/NotFound"
                     },
                     "422": {
-                        "description": "فشل التحقق من بيانات المعاينة"
+                        "$ref": "#/components/responses/ValidationError"
                     }
                 },
                 "security": [
                     {
-                        "bearerAuth": []
+                        "sanctum": []
                     }
                 ]
             }
@@ -1073,6 +1246,11 @@
                 ],
                 "summary": "عرض أنواع الإشعارات",
                 "operationId": "310fd55527e658e9a2312aca4eeea21a",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "قائمة أنواع الإشعارات مع عدد القوالب النشطة",
@@ -1088,20 +1266,47 @@
                                         }
                                     },
                                     "type": "object"
+                                },
+                                "example": {
+                                    "data": [
+                                        {
+                                            "id": 5,
+                                            "key": "security.new_login",
+                                            "category": "security",
+                                            "name": {
+                                                "ar": "تسجيل دخول جديد",
+                                                "en": "New sign-in"
+                                            },
+                                            "description": {
+                                                "ar": "إشعار عند تسجيل الدخول",
+                                                "en": "Notification for a new sign-in"
+                                            },
+                                            "sensitivity": "personal",
+                                            "is_mandatory": true,
+                                            "default_channels": [
+                                                "in_app",
+                                                "email"
+                                            ],
+                                            "is_active": true,
+                                            "active_templates_count": 2,
+                                            "created_at": "2026-12-15T10:00:00.000000Z",
+                                            "updated_at": "2026-12-15T10:00:00.000000Z"
+                                        }
+                                    ]
                                 }
                             }
                         }
                     },
                     "401": {
-                        "description": "غير مصرح بالدخول"
+                        "$ref": "#/components/responses/Unauthorized"
                     },
                     "403": {
-                        "description": "ليس لديك صلاحية عرض أنواع الإشعارات"
+                        "$ref": "#/components/responses/Forbidden"
                     }
                 },
                 "security": [
                     {
-                        "bearerAuth": []
+                        "sanctum": []
                     }
                 ]
             }
@@ -1114,6 +1319,9 @@
                 "summary": "تحديث إعدادات نوع إشعار",
                 "operationId": "61ec61c72fe0042cfacf8529e107087d",
                 "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    },
                     {
                         "name": "type",
                         "in": "path",
@@ -1154,6 +1362,20 @@
                                     }
                                 },
                                 "type": "object"
+                            },
+                            "example": {
+                                "name": {
+                                    "ar": "تسجيل دخول جديد",
+                                    "en": "Updated sign-in"
+                                },
+                                "description": {
+                                    "ar": "إشعار عند تسجيل الدخول",
+                                    "en": "Notification for a new sign-in"
+                                },
+                                "default_channels": [
+                                    "in_app"
+                                ],
+                                "is_active": false
                             }
                         }
                     }
@@ -1170,26 +1392,50 @@
                                         }
                                     },
                                     "type": "object"
+                                },
+                                "example": {
+                                    "data": {
+                                        "id": 5,
+                                        "key": "security.new_login",
+                                        "category": "security",
+                                        "name": {
+                                            "ar": "تسجيل دخول جديد",
+                                            "en": "Updated sign-in"
+                                        },
+                                        "description": {
+                                            "ar": "إشعار عند تسجيل الدخول",
+                                            "en": "Notification for a new sign-in"
+                                        },
+                                        "sensitivity": "personal",
+                                        "is_mandatory": true,
+                                        "default_channels": [
+                                            "in_app"
+                                        ],
+                                        "is_active": false,
+                                        "active_templates_count": 2,
+                                        "created_at": "2026-12-15T10:00:00.000000Z",
+                                        "updated_at": "2026-12-15T10:30:00.000000Z"
+                                    }
                                 }
                             }
                         }
                     },
                     "401": {
-                        "description": "غير مصرح بالدخول"
+                        "$ref": "#/components/responses/Unauthorized"
                     },
                     "403": {
-                        "description": "ليس لديك صلاحية تحديث نوع الإشعار"
+                        "$ref": "#/components/responses/Forbidden"
                     },
                     "404": {
-                        "description": "نوع الإشعار غير موجود"
+                        "$ref": "#/components/responses/NotFound"
                     },
                     "422": {
-                        "description": "فشل التحقق من المدخلات أو قيود حساسية القنوات"
+                        "$ref": "#/components/responses/ValidationError"
                     }
                 },
                 "security": [
                     {
-                        "bearerAuth": []
+                        "sanctum": []
                     }
                 ]
             }
