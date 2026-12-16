@@ -53,6 +53,20 @@ class RegisterController extends Controller
                     example: '+963912345678'
                 ),
                 new OA\Property(
+                    property: 'country_id',
+                    type: 'integer',
+                    nullable: true,
+                    description: 'اختياري؛ يُرسل مع region_id لتحديد موقع الحساب عند التسجيل',
+                    example: 1
+                ),
+                new OA\Property(
+                    property: 'region_id',
+                    type: 'integer',
+                    nullable: true,
+                    description: 'اختياري؛ يجب أن تتبع المنطقة الدولة المحددة',
+                    example: 3
+                ),
+                new OA\Property(
                     property: 'account_type',
                     type: 'string',
                     nullable: true,
@@ -71,13 +85,31 @@ class RegisterController extends Controller
                     format: 'password',
                     example: 'StrongPassword123!'
                 ),
+            ],
+            example: [
+                'first_name' => 'أحمد',
+                'last_name' => 'محمد',
+                'email' => 'user@example.com',
+                'country_id' => 1,
+                'region_id' => 3,
+                'password' => 'StrongPassword123!',
+                'password_confirmation' => 'StrongPassword123!',
             ]
         )
     ),
     responses: [
         new OA\Response(
             response: 201,
-            description: 'تم إنشاء الحساب'
+            description: 'تم إنشاء الحساب؛ country_id و region_id يعكسان الموقع عند إرسالهما',
+            content: new OA\JsonContent(example: [
+                'message' => 'تم إنشاء الحساب وإرسال نوع الحساب للمراجعة.',
+                'data' => [
+                    'uuid' => '2d1f6c4a-4c87-4a46-86c6-e8b7b68aaf44',
+                    'country_id' => 1,
+                    'region_id' => 3,
+                    'account_status' => 'active',
+                ],
+            ])
         ),
         new OA\Response(
             response: 422,
@@ -114,6 +146,8 @@ class RegisterController extends Controller
             'display_name' => $data['display_name'] ?? null,
             'email' => $data['email'] ?? null,
             'phone' => $data['phone'] ?? null,
+            'country_id' => $data['country_id'] ?? null,
+            'region_id' => $data['region_id'] ?? null,
             'password' => $data['password'],
         ]);
 
@@ -137,6 +171,8 @@ class RegisterController extends Controller
             'display_name' => $user->display_name,
             'email' => $user->email,
             'phone' => $user->phone,
+            'country_id' => $user->country_id,
+            'region_id' => $user->region_id,
             'account_status' => $user->status,
             'account_type' => $role->name,
             'account_type_status' => 'under_review',

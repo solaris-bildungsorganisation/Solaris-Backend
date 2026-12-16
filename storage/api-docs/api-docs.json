@@ -1379,12 +1379,84 @@
                 ],
                 "summary": "عرض طلبات تغيير المنطقة ضمن النطاق",
                 "operationId": "adminRegionChangeRequestsIndex",
+                "parameters": [
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "example": "pending",
+                            "enum": [
+                                "pending",
+                                "approved",
+                                "rejected",
+                                "applied"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "country_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    },
+                    {
+                        "name": "region_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "example": 3
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "example": 20,
+                            "maximum": 100,
+                            "minimum": 1
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
-                        "description": "قائمة الطلبات"
+                        "description": "طلبات ضمن نطاق صلاحية المراجع فقط",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "data": [
+                                        {
+                                            "uuid": "2d1f6c4a-4c87-4a46-86c6-e8b7b68aaf44",
+                                            "old_country_id": 1,
+                                            "old_region_id": 2,
+                                            "new_country_id": 1,
+                                            "new_region_id": 3,
+                                            "reason": "انتقلت إلى منطقة أخرى",
+                                            "status": "pending",
+                                            "reviewed_at": null
+                                        }
+                                    ],
+                                    "links": {
+                                        "first": "http://localhost/api/v1/admin/region-change-requests?page=1"
+                                    },
+                                    "meta": {
+                                        "current_page": 1,
+                                        "per_page": 20,
+                                        "total": 1
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "غير مصادق"
                     },
                     "403": {
-                        "description": "لا توجد صلاحية"
+                        "description": "لا توجد صلاحية users.change_region"
                     },
                     "422": {
                         "description": "فلاتر غير صالحة"
@@ -1411,16 +1483,37 @@
                         "required": true,
                         "schema": {
                             "type": "string",
-                            "format": "uuid"
+                            "format": "uuid",
+                            "example": "2d1f6c4a-4c87-4a46-86c6-e8b7b68aaf44"
                         }
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "تفاصيل الطلب والمنطقة القديمة والجديدة"
+                        "description": "تفاصيل الطلب والمنطقة القديمة والجديدة",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "data": {
+                                        "uuid": "2d1f6c4a-4c87-4a46-86c6-e8b7b68aaf44",
+                                        "old_country_id": 1,
+                                        "old_region_id": 2,
+                                        "new_country_id": 1,
+                                        "new_region_id": 3,
+                                        "reason": "انتقلت إلى منطقة أخرى",
+                                        "status": "pending",
+                                        "reviewed_at": null
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "غير مصادق"
                     },
                     "403": {
-                        "description": "لا توجد صلاحية"
+                        "description": "لا توجد صلاحية users.change_region"
                     },
                     "404": {
                         "description": "الطلب غير موجود أو خارج النطاق"
@@ -1437,6 +1530,7 @@
                     "Admin Geo"
                 ],
                 "summary": "اعتماد أو رفض طلب تغيير منطقة",
+                "description": "عند القرار approve تُطبّق المنطقة الجديدة ويُسجّل region_change.applied؛ الرفض يتطلب notes ويُسجّل region_change.rejected. لا يسمح بمراجعة المراجع لطلبه.",
                 "operationId": "adminRegionChangeRequestsReview",
                 "parameters": [
                     {
@@ -1445,7 +1539,8 @@
                         "required": true,
                         "schema": {
                             "type": "string",
-                            "format": "uuid"
+                            "format": "uuid",
+                            "example": "2d1f6c4a-4c87-4a46-86c6-e8b7b68aaf44"
                         }
                     }
                 ],
@@ -1460,6 +1555,7 @@
                                 "properties": {
                                     "decision": {
                                         "type": "string",
+                                        "example": "approve",
                                         "enum": [
                                             "approve",
                                             "reject"
@@ -1467,26 +1563,52 @@
                                     },
                                     "notes": {
                                         "type": "string",
-                                        "nullable": true
+                                        "example": "تم التحقق من المستندات",
+                                        "nullable": true,
+                                        "maxLength": 2000
                                     }
                                 },
                                 "type": "object"
+                            },
+                            "example": {
+                                "decision": "approve",
+                                "notes": "تم التحقق من المستندات"
                             }
                         }
                     }
                 },
                 "responses": {
                     "200": {
-                        "description": "تمت مراجعة الطلب"
+                        "description": "تم تطبيق المنطقة أو رفض الطلب وتسجيل المراجع",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "data": {
+                                        "uuid": "2d1f6c4a-4c87-4a46-86c6-e8b7b68aaf44",
+                                        "old_country_id": 1,
+                                        "old_region_id": 2,
+                                        "new_country_id": 1,
+                                        "new_region_id": 3,
+                                        "reason": "انتقلت إلى منطقة أخرى",
+                                        "status": "applied",
+                                        "reviewed_at": "2026-01-15T10:30:00Z"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "غير مصادق"
                     },
                     "403": {
-                        "description": "لا يمكن مراجعة الطلب أو لا توجد صلاحية"
+                        "description": "لا يمكن مراجعة الطلب ذاتيًا أو لا توجد صلاحية ضمن النطاق"
                     },
                     "404": {
                         "description": "الطلب غير موجود أو خارج النطاق"
                     },
                     "422": {
-                        "description": "القرار أو الملاحظات غير صالحة"
+                        "description": "القرار أو الملاحظات غير صالحة، أو تمت مراجعة الطلب مسبقًا"
                     }
                 },
                 "security": [
@@ -3321,6 +3443,18 @@
                                         "example": "+963912345678",
                                         "nullable": true
                                     },
+                                    "country_id": {
+                                        "description": "اختياري؛ يُرسل مع region_id لتحديد موقع الحساب عند التسجيل",
+                                        "type": "integer",
+                                        "example": 1,
+                                        "nullable": true
+                                    },
+                                    "region_id": {
+                                        "description": "اختياري؛ يجب أن تتبع المنطقة الدولة المحددة",
+                                        "type": "integer",
+                                        "example": 3,
+                                        "nullable": true
+                                    },
                                     "account_type": {
                                         "description": "اختياري؛ إذا لم يُرسل يُستخدم academic_student",
                                         "type": "string",
@@ -3339,13 +3473,36 @@
                                     }
                                 },
                                 "type": "object"
+                            },
+                            "example": {
+                                "first_name": "أحمد",
+                                "last_name": "محمد",
+                                "email": "user@example.com",
+                                "country_id": 1,
+                                "region_id": 3,
+                                "password": "StrongPassword123!",
+                                "password_confirmation": "StrongPassword123!"
                             }
                         }
                     }
                 },
                 "responses": {
                     "201": {
-                        "description": "تم إنشاء الحساب"
+                        "description": "تم إنشاء الحساب؛ country_id و region_id يعكسان الموقع عند إرسالهما",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "message": "تم إنشاء الحساب وإرسال نوع الحساب للمراجعة.",
+                                    "data": {
+                                        "uuid": "2d1f6c4a-4c87-4a46-86c6-e8b7b68aaf44",
+                                        "country_id": 1,
+                                        "region_id": 3,
+                                        "account_status": "active"
+                                    }
+                                }
+                            }
+                        }
                     },
                     "422": {
                         "description": "فشل التحقق من المدخلات أو البريد/الهاتف مستخدم مسبقًا"
@@ -4171,13 +4328,40 @@
                 "operationId": "meRegionChangeRequestsIndex",
                 "responses": {
                     "200": {
-                        "description": "طلبات المستخدم"
+                        "description": "طلبات المستخدم فقط",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "data": [
+                                        {
+                                            "uuid": "2d1f6c4a-4c87-4a46-86c6-e8b7b68aaf44",
+                                            "old_country_id": 1,
+                                            "old_region_id": 2,
+                                            "new_country_id": 1,
+                                            "new_region_id": 3,
+                                            "reason": "انتقلت إلى منطقة أخرى",
+                                            "status": "pending",
+                                            "reviewed_at": null
+                                        }
+                                    ],
+                                    "links": {
+                                        "first": "http://localhost/api/v1/me/region-change-requests?page=1"
+                                    },
+                                    "meta": {
+                                        "current_page": 1,
+                                        "per_page": 20,
+                                        "total": 1
+                                    }
+                                }
+                            }
+                        }
                     },
                     "401": {
                         "description": "غير مصادق"
                     },
                     "403": {
-                        "description": "لا توجد صلاحية"
+                        "description": "لا توجد صلاحية region_changes.create_own"
                     }
                 },
                 "security": [
@@ -4204,29 +4388,58 @@
                                 ],
                                 "properties": {
                                     "new_country_id": {
-                                        "type": "integer"
+                                        "type": "integer",
+                                        "example": 1
                                     },
                                     "new_region_id": {
-                                        "type": "integer"
+                                        "type": "integer",
+                                        "example": 3
                                     },
                                     "reason": {
-                                        "type": "string"
+                                        "type": "string",
+                                        "example": "انتقلت إلى منطقة أخرى",
+                                        "maxLength": 2000
                                     }
                                 },
                                 "type": "object"
+                            },
+                            "example": {
+                                "new_country_id": 1,
+                                "new_region_id": 3,
+                                "reason": "انتقلت إلى منطقة أخرى"
                             }
                         }
                     }
                 },
                 "responses": {
                     "201": {
-                        "description": "تم إنشاء الطلب"
+                        "description": "تم إنشاء طلب تغيير بحالة pending",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "data": {
+                                        "uuid": "2d1f6c4a-4c87-4a46-86c6-e8b7b68aaf44",
+                                        "old_country_id": 1,
+                                        "old_region_id": 2,
+                                        "new_country_id": 1,
+                                        "new_region_id": 3,
+                                        "reason": "انتقلت إلى منطقة أخرى",
+                                        "status": "pending",
+                                        "reviewed_at": null
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "غير مصادق"
                     },
                     "403": {
-                        "description": "لا توجد صلاحية"
+                        "description": "لا توجد صلاحية region_changes.create_own"
                     },
                     "422": {
-                        "description": "البيانات غير صالحة أو يوجد طلب مفتوح"
+                        "description": "الدولة والمنطقة غير متطابقتين أو يوجد طلب قيد المراجعة"
                     }
                 },
                 "security": [
@@ -6027,7 +6240,7 @@
             }
         },
         "securitySchemes": {
-            "sanctum": {
+            "bearerAuth": {
                 "type": "http",
                 "bearerFormat": "Sanctum Personal Access Token",
                 "scheme": "bearer"
