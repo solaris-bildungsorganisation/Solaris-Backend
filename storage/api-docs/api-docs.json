@@ -557,6 +557,9 @@
                 "operationId": "adminMetricsIndex",
                 "parameters": [
                     {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    },
+                    {
                         "name": "keys[]",
                         "in": "query",
                         "description": "Wave 1 metric keys.",
@@ -735,23 +738,65 @@
                                         }
                                     },
                                     "type": "object"
+                                },
+                                "example": {
+                                    "data": [
+                                        {
+                                            "metric_key": "users.by_status",
+                                            "period_type": "month",
+                                            "aggregation": "last",
+                                            "scope": {
+                                                "country_id": 1,
+                                                "region_id": 12,
+                                                "organization_id": null
+                                            },
+                                            "dimensions": {
+                                                "status": "active"
+                                            },
+                                            "series": [
+                                                {
+                                                    "period_start": "2025-01-01",
+                                                    "period_end": "2025-01-31",
+                                                    "snapshot_date": "2025-01-31",
+                                                    "value": "125.0000"
+                                                },
+                                                {
+                                                    "period_start": "2025-02-01",
+                                                    "period_end": "2025-02-28",
+                                                    "snapshot_date": "2025-02-28",
+                                                    "value": "132.0000"
+                                                }
+                                            ]
+                                        }
+                                    ],
+                                    "meta": {
+                                        "period": "month",
+                                        "from": "2025-01-01",
+                                        "to": "2025-02-28",
+                                        "source_period_type": "day",
+                                        "scope": {
+                                            "country_id": 1,
+                                            "region_id": 12,
+                                            "organization_id": null
+                                        }
+                                    }
                                 }
                             }
                         }
                     },
                     "401": {
-                        "description": "Unauthenticated."
+                        "$ref": "#/components/responses/Unauthorized"
                     },
                     "403": {
-                        "description": "Missing metrics.view permission or requested scope is outside the caller’s authorization."
+                        "$ref": "#/components/responses/Forbidden"
                     },
                     "422": {
-                        "description": "Invalid metric key, date range, or scope filter."
+                        "$ref": "#/components/responses/ValidationError"
                     }
                 },
                 "security": [
                     {
-                        "bearerAuth": []
+                        "sanctum": []
                     }
                 ]
             }

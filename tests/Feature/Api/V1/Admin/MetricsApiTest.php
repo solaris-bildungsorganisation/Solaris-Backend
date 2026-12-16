@@ -27,6 +27,11 @@ class MetricsApiTest extends TestCase
         parent::tearDown();
     }
 
+    public function test_unauthenticated_requests_return_401(): void
+    {
+        $this->getJson('/api/v1/admin/metrics')->assertUnauthorized();
+    }
+
     public function test_daily_snapshot_values_and_dimensions_are_returned(): void
     {
         $this->createDailySnapshot('users.by_status', '2025-01-06', '7', ['status' => 'active']);
@@ -43,6 +48,22 @@ class MetricsApiTest extends TestCase
         $this->assertSame(['status' => 'active'], $response->json('data.0.dimensions'));
         $this->assertSame('last', $response->json('data.0.aggregation'));
         $this->assertSame('7.0000', $response->json('data.0.series.0.value'));
+    }
+
+    public function test_metric_snapshot_relations_resolve_country_region_and_organization(): void
+    {
+        $country = $this->makeCountry('SY');
+        $region = $this->makeRegion($country);
+        $organization = $this->makeOrganization($country, $region);
+        $snapshot = new MetricSnapshot([
+            'country_id' => $country->getKey(),
+            'region_id' => $region->getKey(),
+            'organization_id' => $organization->getKey(),
+        ]);
+
+        $this->assertTrue($country->is($snapshot->country));
+        $this->assertTrue($region->is($snapshot->region));
+        $this->assertTrue($organization->is($snapshot->organization));
     }
 
     public function test_week_aggregates_flows_by_sum_and_balances_by_last_snapshot(): void

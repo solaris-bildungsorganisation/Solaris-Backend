@@ -21,8 +21,9 @@ class MetricController extends Controller
         tags: ['Admin - Metrics'],
         summary: 'Read metric snapshots',
         description: 'Requires the metrics.view permission. Country and region scopes are limited to the caller’s authorized scope.',
-        security: [['bearerAuth' => []]],
+        security: [['sanctum' => []]],
         parameters: [
+            new OA\Parameter(ref: '#/components/parameters/AcceptLanguage'),
             new OA\Parameter(name: 'keys[]', in: 'query', required: true, description: 'Wave 1 metric keys.', style: 'form', explode: true, schema: new OA\Schema(type: 'array', items: new OA\Items(type: 'string', enum: ['users.active', 'users.registered', 'users.by_status', 'users.by_context', 'orgs.active', 'orgs.by_type', 'account_requests.pending']))),
             new OA\Parameter(name: 'period', in: 'query', required: true, schema: new OA\Schema(type: 'string', enum: ['day', 'week', 'month'])),
             new OA\Parameter(name: 'from', in: 'query', required: false, description: 'Inclusive Y-m-d date. Defaults to one year before to; range is at most one year.', schema: new OA\Schema(type: 'string', format: 'date')),
@@ -38,6 +39,46 @@ class MetricController extends Controller
                 content: new OA\JsonContent(
                     type: 'object',
                     required: ['data', 'meta'],
+                    example: [
+                        'data' => [
+                            [
+                                'metric_key' => 'users.by_status',
+                                'period_type' => 'month',
+                                'aggregation' => 'last',
+                                'scope' => [
+                                    'country_id' => 1,
+                                    'region_id' => 12,
+                                    'organization_id' => null,
+                                ],
+                                'dimensions' => ['status' => 'active'],
+                                'series' => [
+                                    [
+                                        'period_start' => '2025-01-01',
+                                        'period_end' => '2025-01-31',
+                                        'snapshot_date' => '2025-01-31',
+                                        'value' => '125.0000',
+                                    ],
+                                    [
+                                        'period_start' => '2025-02-01',
+                                        'period_end' => '2025-02-28',
+                                        'snapshot_date' => '2025-02-28',
+                                        'value' => '132.0000',
+                                    ],
+                                ],
+                            ],
+                        ],
+                        'meta' => [
+                            'period' => 'month',
+                            'from' => '2025-01-01',
+                            'to' => '2025-02-28',
+                            'source_period_type' => 'day',
+                            'scope' => [
+                                'country_id' => 1,
+                                'region_id' => 12,
+                                'organization_id' => null,
+                            ],
+                        ],
+                    ],
                     properties: [
                         new OA\Property(
                             property: 'data',
@@ -73,9 +114,9 @@ class MetricController extends Controller
                     ],
                 ),
             ),
-            new OA\Response(response: 401, description: 'Unauthenticated.'),
-            new OA\Response(response: 403, description: 'Missing metrics.view permission or requested scope is outside the caller’s authorization.'),
-            new OA\Response(response: 422, description: 'Invalid metric key, date range, or scope filter.'),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
+            new OA\Response(response: 422, ref: '#/components/responses/ValidationError'),
         ],
     )]
     public function index(ReadMetricsRequest $request): AnonymousResourceCollection
