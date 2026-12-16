@@ -4,6 +4,7 @@ namespace Tests\Feature\Api\V1\Me;
 
 use App\Models\AccessScope;
 use App\Models\User;
+use App\Models\UserRegionChange;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\InteractsWithRbac;
@@ -80,6 +81,19 @@ class RegionChangeRequestTest extends TestCase
             'status' => 'applied',
             'requested_by' => $user->id,
             'reviewed_by' => $admin->id,
+        ]);
+        $changeId = DB::table('user_region_changes')->where('uuid', $uuid)->value('id');
+        $this->assertDatabaseHas('activity_log', [
+            'subject_type' => UserRegionChange::class,
+            'subject_id' => $changeId,
+            'event' => 'region_change.requested',
+            'causer_id' => $user->id,
+        ]);
+        $this->assertDatabaseHas('activity_log', [
+            'subject_type' => UserRegionChange::class,
+            'subject_id' => $changeId,
+            'event' => 'region_change.applied',
+            'causer_id' => $admin->id,
         ]);
     }
 

@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "b98a6724-26b8-44a7-a5d1-b68f108c5e1f",
     "name": "Solaris API — Region Change Closure",
-    "description": "# Region-change closure demo\n\nThis collection contains only the registration-location and region-change workflows for FR-AUTH-032 and FR-AUTH-036.\n\n## Setup\n1. Run `php artisan db:seed --class=DemoDataSeeder` and follow the README instructions for `DEMO_DATA_PASSWORD`.\n2. Set this collection's `password` variable locally; it is intentionally blank here. Set `url_base` to your API base URL if needed.\n3. Sign in as `demo.learner@example.test`, then run the public lookup requests. Run **Register with country and region** only when you want to exercise FR-AUTH-032.\n4. As the learner, submit a region-change request and list your requests.\n5. Before the admin requests, change `login_identifier` to `demo.platform_admin@example.test` and run **Login — saves token** again. The same `token` variable is replaced automatically.\n6. List pending requests, then review the captured request using `decision` (`approve` or `reject`).\n\nUse a fresh demo dataset or a different target region before repeating a request; a request is created with pending status.",
+    "description": "# Region-change closure demo\n\nThis collection contains only the registration-location and region-change workflows for FR-AUTH-032 and FR-AUTH-036.\n\n## Setup\n1. Run `php artisan db:seed --class=DemoDataSeeder` and follow the README instructions for `DEMO_DATA_PASSWORD`.\n2. Set this collection's `password` variable locally; it is intentionally blank here. Set `url_base` to your API base URL if needed.\n3. Sign in as `demo.academic_student@example.test`, then run the public lookup requests. Run **Register with country and region** only when you want to exercise FR-AUTH-032. The demo learner already has a pending request, so use the academic-student account for this workflow.\n4. As the academic student, submit a region-change request and list your requests.\n5. Before the admin requests, change `login_identifier` to `demo.platform_admin@example.test` and run **Login — saves token** again. The same `token` variable is replaced automatically.\n6. List pending requests, then review the captured request using `decision` (`approve` or `reject`).\n\nUse a fresh demo dataset before repeating a request; a request is created with pending status.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -19,7 +19,7 @@
     { "key": "url_base", "value": "http://127.0.0.1:8000/api/v1", "type": "string" },
     { "key": "token", "value": "", "type": "secret" },
     { "key": "locale", "value": "ar", "type": "string" },
-    { "key": "login_identifier", "value": "demo.learner@example.test", "type": "string" },
+    { "key": "login_identifier", "value": "demo.academic_student@example.test", "type": "string" },
     { "key": "password", "value": "", "type": "secret" },
     { "key": "country_id", "value": "", "type": "string" },
     { "key": "region_id", "value": "", "type": "string" },
