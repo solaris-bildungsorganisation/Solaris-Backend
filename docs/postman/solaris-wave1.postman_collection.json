@@ -1,0 +1,289 @@
+{
+  "info": {
+    "_postman_id": "b98a6724-26b8-44a7-a5d1-b68f108c5e1f",
+    "name": "Solaris API — Region Change Closure",
+    "description": "# Region-change closure demo\n\nThis collection contains only the registration-location and region-change workflows for FR-AUTH-032 and FR-AUTH-036.\n\n## Setup\n1. Run `php artisan db:seed --class=DemoDataSeeder` and follow the README instructions for `DEMO_DATA_PASSWORD`.\n2. Set this collection's `password` variable locally; it is intentionally blank here. Set `url_base` to your API base URL if needed.\n3. Sign in as `demo.learner@example.test`, then run the public lookup requests. Run **Register with country and region** only when you want to exercise FR-AUTH-032.\n4. As the learner, submit a region-change request and list your requests.\n5. Before the admin requests, change `login_identifier` to `demo.platform_admin@example.test` and run **Login — saves token** again. The same `token` variable is replaced automatically.\n6. List pending requests, then review the captured request using `decision` (`approve` or `reject`).\n\nUse a fresh demo dataset or a different target region before repeating a request; a request is created with pending status.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    { "key": "url_base", "value": "http://127.0.0.1:8000/api/v1", "type": "string" },
+    { "key": "token", "value": "", "type": "secret" },
+    { "key": "locale", "value": "ar", "type": "string" },
+    { "key": "login_identifier", "value": "demo.learner@example.test", "type": "string" },
+    { "key": "password", "value": "", "type": "secret" },
+    { "key": "country_id", "value": "", "type": "string" },
+    { "key": "region_id", "value": "", "type": "string" },
+    { "key": "region_change_uuid", "value": "", "type": "string" },
+    { "key": "decision", "value": "approve", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "01 — Public setup",
+      "item": [
+        {
+          "name": "Login — saves token",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Accept-Language", "value": "{{locale}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{url_base}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"{{login_identifier}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login returns an access token', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.access_token, 'A 2FA challenge does not return an access token').to.be.a('string').and.not.empty;",
+                  "  pm.collectionVariables.set('token', body.access_token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List active countries — capture Syria ID",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Accept-Language", "value": "{{locale}}" }
+            ],
+            "url": "{{url_base}}/meta/countries"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Countries are listed', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const syria = pm.response.json().data.find(function (country) { return country.iso2 === 'SY'; });",
+                  "  pm.expect(syria, 'Run the reference seeder if Syria is absent').to.exist;",
+                  "  pm.collectionVariables.set('country_id', String(syria.id));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List regions for country — capture Aleppo ID",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Accept-Language", "value": "{{locale}}" }
+            ],
+            "url": "{{url_base}}/meta/countries/{{country_id}}/regions"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Regions are listed', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const aleppo = pm.response.json().data.find(function (region) { return region.code === 'SY-HL'; });",
+                  "  pm.expect(aleppo, 'Run the reference seeder if Aleppo is absent').to.exist;",
+                  "  pm.collectionVariables.set('region_id', String(aleppo.id));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register with country and region — FR-AUTH-032",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Accept-Language", "value": "{{locale}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{url_base}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Wave\",\n  \"last_name\": \"Demo\",\n  \"email\": \"region-demo-{{$timestamp}}@example.test\",\n  \"account_type\": \"learner\",\n  \"country_id\": {{country_id}},\n  \"region_id\": {{region_id}},\n  \"password\": \"{{password}}\",\n  \"password_confirmation\": \"{{password}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Registration saves selected country and region', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.country_id).to.eql(Number(pm.collectionVariables.get('country_id')));",
+                  "  pm.expect(data.region_id).to.eql(Number(pm.collectionVariables.get('region_id')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "description": "Optional demonstration of registration with a country and region selected."
+        }
+      ]
+    },
+    {
+      "name": "02 — Learner self-service",
+      "item": [
+        {
+          "name": "Submit region-change request — FR-AUTH-036",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Accept-Language", "value": "{{locale}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{url_base}}/me/region-change-requests",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"new_country_id\": {{country_id}},\n  \"new_region_id\": {{region_id}},\n  \"reason\": \"Demo request: region change\"\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Region-change request is created as pending', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const request = pm.response.json().data;",
+                  "  pm.expect(request.status).to.eql('pending');",
+                  "  pm.collectionVariables.set('region_change_uuid', request.uuid);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List my region-change requests",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Accept-Language", "value": "{{locale}}" }
+            ],
+            "url": "{{url_base}}/me/region-change-requests"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Submitted request is visible to the learner', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const requestUuid = pm.collectionVariables.get('region_change_uuid');",
+                  "  pm.expect(pm.response.json().data.some(function (request) { return request.uuid === requestUuid; })).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 — Platform administration",
+      "item": [
+        {
+          "name": "List pending region-change requests",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Accept-Language", "value": "{{locale}}" }
+            ],
+            "url": "{{url_base}}/admin/region-change-requests?status=pending&per_page=20"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Submitted request is visible to the platform admin', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const requestUuid = pm.collectionVariables.get('region_change_uuid');",
+                  "  pm.expect(pm.response.json().data.some(function (request) { return request.uuid === requestUuid; })).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Review region-change request",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Accept-Language", "value": "{{locale}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{url_base}}/admin/region-change-requests/{{region_change_uuid}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"{{decision}}\",\n  \"notes\": \"Demo review\"\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Region-change request is reviewed', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const expectedStatus = pm.collectionVariables.get('decision') === 'reject' ? 'rejected' : 'applied';",
+                  "  pm.expect(pm.response.json().data.status).to.eql(expectedStatus);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "description": "Requires a platform admin token. Set decision to approve or reject; rejection requires notes."
+        }
+      ]
+    }
+  ]
+}
