@@ -113,3 +113,21 @@ REVERB_SCHEME=http
 ```bash
 php artisan reverb:start
 ```
+
+## Demo data seeder
+
+`DemoDataSeeder` is opt-in and is not called by the normal `db:seed` command. It creates fictional `.test` users for every RBAC role, two organizations with memberships and invitations, in-app notifications, success stories in each workflow state, and region-change requests in every state. It is idempotent and refuses to run when `APP_ENV=production`.
+
+For local development only, set this shared password in your untracked `.env` file:
+
+```env
+DEMO_DATA_PASSWORD=DemoOnly!2026
+```
+
+Run it manually:
+
+```bash
+php artisan db:seed --class=DemoDataSeeder
+```
+
+All generated contact details use reserved `.test` addresses and all story content is fictional. Do not use real personal data.
