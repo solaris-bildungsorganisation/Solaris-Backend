@@ -315,4 +315,158 @@ class RegionChangeRequestTest extends TestCase
             ])->assertOk()
             ->assertJsonPath('data.status', 'rejected');
     }
+
+    public function test_creation_rejects_the_users_current_location(): void
+    {
+        $country = $this->makeCountry('MM');
+        $region = $this->makeRegion($country);
+        $user = User::factory()->create([
+            'country_id' => $country->id,
+            'region_id' => $region->id,
+        ]);
+        $this->grantRole($user, 'learner');
+        $token = $this->loginAs($user, null, 'learning');
+
+        $this->withToken($token)->postJson('/api/v1/me/region-change-requests', [
+            'new_country_id' => $country->id,
+            'new_region_id' => $region->id,
+            'reason' => 'No location change',
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('new_region_id');
+
+        $this->assertDatabaseCount('user_region_changes', 0);
+    }
+
+    public function test_already_reviewed_request_cannot_be_reviewed_again(): void
+    {
+        $oldCountry = $this->makeCountry('NN');
+        $oldRegion = $this->makeRegion($oldCountry);
+        $newCountry = $this->makeCountry('OO');
+        $newRegion = $this->makeRegion($newCountry);
+        $requester = User::factory()->create([
+            'country_id' => $oldCountry->id,
+            'region_id' => $oldRegion->id,
+        ]);
+        $this->grantRole($requester, 'learner');
+        $requesterToken = $this->loginAs($requester, null, 'learning');
+
+        $request = $this->withToken($requesterToken)
+            ->postJson('/api/v1/me/region-change-requests', [
+                'new_country_id' => $newCountry->id,
+                'new_region_id' => $newRegion->id,
+                'reason' => 'Move to another region',
+            ])->assertCreated();
+
+        $reviewer = User::factory()->create();
+        $scope = AccessScope::forCountry($newCountry);
+        $this->grantRole($reviewer, 'platform_admin', $scope);
+        $reviewerToken = $this->loginAs($reviewer, $scope, 'administration');
+        $requestUrl = "/api/v1/admin/region-change-requests/{$request->json('data.uuid')}";
+
+        $this->withToken($reviewerToken)->patchJson($requestUrl, [
+            'decision' => 'approve',
+        ])->assertOk()->assertJsonPath('data.status', 'applied');
+
+        $this->app['auth']->forgetGuards();
+        $this->withToken($reviewerToken)->patchJson($requestUrl, [
+            'decision' => 'reject',
+            'notes' => 'A second decision',
+        ])->assertUnprocessable()->assertJsonValidationErrors('decision');
+    }
+
+    public function test_approval_is_rejected_if_requesters_location_changed_after_submission(): void
+    {
+        $oldCountry = $this->makeCountry('PP');
+        $oldRegion = $this->makeRegion($oldCountry);
+        $newCountry = $this->makeCountry('QQ');
+        $newRegion = $this->makeRegion($newCountry);
+        $otherCountry = $this->makeCountry('RR');
+        $otherRegion = $this->makeRegion($otherCountry);
+        $requester = User::factory()->create([
+            'country_id' => $oldCountry->id,
+            'region_id' => $oldRegion->id,
+        ]);
+        $this->grantRole($requester, 'learner');
+        $requesterToken = $this->loginAs($requester, null, 'learning');
+
+        $request = $this->withToken($requesterToken)
+            ->postJson('/api/v1/me/region-change-requests', [
+                'new_country_id' => $newCountry->id,
+                'new_region_id' => $newRegion->id,
+                'reason' => 'Move to another region',
+            ])->assertCreated();
+        $requestUuid = $request->json('data.uuid');
+
+        $requester->forceFill([
+            'country_id' => $otherCountry->id,
+            'region_id' => $otherRegion->id,
+        ])->save();
+
+        $reviewer = User::factory()->create();
+        $scope = AccessScope::forCountry($newCountry);
+        $this->grantRole($reviewer, 'platform_admin', $scope);
+        $reviewerToken = $this->loginAs($reviewer, $scope, 'administration');
+
+        $this->withToken($reviewerToken)
+            ->patchJson("/api/v1/admin/region-change-requests/{$requestUuid}", [
+                'decision' => 'approve',
+            ])->assertUnprocessable()->assertJsonValidationErrors('request');
+
+        $this->assertDatabaseHas('user_region_changes', [
+            'uuid' => $requestUuid,
+            'status' => 'pending',
+        ]);
+        $this->assertDatabaseHas('users', [
+            'id' => $requester->id,
+            'country_id' => $otherCountry->id,
+            'region_id' => $otherRegion->id,
+        ]);
+    }
+
+    public function test_approval_is_rejected_if_target_region_no_longer_matches_country(): void
+    {
+        $oldCountry = $this->makeCountry('SS');
+        $oldRegion = $this->makeRegion($oldCountry);
+        $newCountry = $this->makeCountry('TT');
+        $newRegion = $this->makeRegion($newCountry);
+        $otherCountry = $this->makeCountry('UU');
+        $requester = User::factory()->create([
+            'country_id' => $oldCountry->id,
+            'region_id' => $oldRegion->id,
+        ]);
+        $this->grantRole($requester, 'learner');
+        $requesterToken = $this->loginAs($requester, null, 'learning');
+
+        $request = $this->withToken($requesterToken)
+            ->postJson('/api/v1/me/region-change-requests', [
+                'new_country_id' => $newCountry->id,
+                'new_region_id' => $newRegion->id,
+                'reason' => 'Move to another region',
+            ])->assertCreated();
+        $requestUuid = $request->json('data.uuid');
+
+        DB::table('user_region_changes')
+            ->where('uuid', $requestUuid)
+            ->update(['new_country_id' => $otherCountry->id]);
+
+        $reviewer = User::factory()->create();
+        $scope = AccessScope::forCountry($oldCountry);
+        $this->grantRole($reviewer, 'platform_admin', $scope);
+        $reviewerToken = $this->loginAs($reviewer, $scope, 'administration');
+
+        $this->withToken($reviewerToken)
+            ->patchJson("/api/v1/admin/region-change-requests/{$requestUuid}", [
+                'decision' => 'approve',
+            ])->assertUnprocessable()->assertJsonValidationErrors('request');
+
+        $this->assertDatabaseHas('user_region_changes', [
+            'uuid' => $requestUuid,
+            'status' => 'pending',
+        ]);
+        $this->assertDatabaseHas('users', [
+            'id' => $requester->id,
+            'country_id' => $oldCountry->id,
+            'region_id' => $oldRegion->id,
+        ]);
+    }
 }
