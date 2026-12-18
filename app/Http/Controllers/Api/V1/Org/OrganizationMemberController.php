@@ -8,6 +8,7 @@ use App\Models\Organization;
 use App\Models\OrganizationMembership;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use App\Models\AccessScope;
 use App\Models\Role;
 use App\Services\Rbac\RoleAssignmentService;
@@ -221,6 +222,18 @@ class OrganizationMemberController extends Controller
         ]);
 
         DB::transaction(function () use ($membership, $validated) {
+            // N-6: العضوية المنتهية (left/removed) لا تُعاد بالتعديل، بل بدعوة يقبلها صاحبها.
+            $currentStatus = OrganizationMembership::query()
+                ->whereKey($membership->getKey())
+                ->lockForUpdate()
+                ->value('status');
+
+            if (isset($validated['status']) && in_array($currentStatus, OrganizationMembership::ENDED_STATUSES, true)) {
+                throw ValidationException::withMessages([
+                    'status' => ['لا يمكن تغيير حالة عضوية منتهية. أرسل دعوة جديدة.'],
+                ]);
+            }
+
             $membership->update($validated);
             activity('org')
                 ->performedOn($membership)

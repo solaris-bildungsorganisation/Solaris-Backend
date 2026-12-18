@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use App\Services\Admin\UserManagementService;
 use App\Http\Resources\AdminUserResource;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;

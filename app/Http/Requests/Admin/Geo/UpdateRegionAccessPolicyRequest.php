@@ -7,6 +7,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 use App\Models\Region;
+use App\Models\RegionAccessPolicy;
 
 class UpdateRegionAccessPolicyRequest extends FormRequest
 {

@@ -498,10 +498,10 @@ class OrganizationInvitationController extends Controller
             $existingMembership = OrganizationMembership::query()
                 ->where('organization_id', $invitation->organization_id)
                 ->where('user_id', $user->id)
-                ->where('status', 'active')
-                ->exists();
+                ->lockForUpdate()
+                ->first();
 
-            if ($existingMembership) {
+            if ($existingMembership?->status === 'active') {
                 throw ValidationException::withMessages([
                     'token' => [
                         'You are already an active member of this organization.',
@@ -509,15 +509,28 @@ class OrganizationInvitationController extends Controller
                 ]);
             }
 
+            if ($existingMembership?->status === 'suspended') {
+                throw ValidationException::withMessages([
+                    'token' => [
+                        'Your membership in this organization is suspended.',
+                    ],
+                ]);
+            }
+
             // Create membership only after invitation acceptance.
-            $membership = OrganizationMembership::create([
+            // N-6: an ended membership is reused, because (organization_id, user_id) is unique.
+            $membership = $existingMembership ?? new OrganizationMembership([
                 'organization_id' => $invitation->organization_id,
                 'user_id' => $user->id,
+            ]);
+
+            $membership->fill([
                 'membership_type' => $invitation->membership_type,
                 'status' => 'active',
                 'joined_at' => now(),
+                'left_at' => null,
                 'added_by' => $invitation->invited_by,
-            ]);
+            ])->save();
 
             // Assign the optional role through RoleAssignmentService.
             if ($invitation->role_id) {

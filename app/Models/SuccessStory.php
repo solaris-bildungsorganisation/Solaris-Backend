@@ -50,6 +50,19 @@ class SuccessStory extends Model
         $query->where('status', 'published')->whereNotNull('published_at');
     }
 
+    /** R05-08: آخر من عدّل القصة، من سجل التدقيق (إضافة فقط). null = لم تُعدَّل بعد إنشائها. */
+    public function lastEditorId(): ?int
+    {
+        $causerId = Activity::query()
+            ->where('subject_type', $this->getMorphClass())
+            ->where('subject_id', $this->getKey())
+            ->where('event', 'updated')
+            ->latest('id')
+            ->value('causer_id');
+
+        return $causerId === null ? null : (int) $causerId;
+    }
+
     public function subjectUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'subject_user_id');

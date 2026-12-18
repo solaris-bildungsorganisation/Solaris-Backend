@@ -7,6 +7,7 @@ use App\Http\Resources\OrganizationResource;
 use App\Models\Organization;
 use App\Services\OrganizationService;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class OrganizationStatusController extends Controller
 {
