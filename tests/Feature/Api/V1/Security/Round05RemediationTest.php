@@ -90,6 +90,13 @@ class Round05RemediationTest extends TestCase
         $this->assertSame(0, VerificationCode::query()->count());
     }
 
+    public function test_n8_forgot_password_keeps_the_same_answer_when_the_queue_is_down(): void
+    {
+        config(['queue.default' => 'database', 'queue.connections.database.table' => 'missing_jobs_table']);
+
+        $this->postJson('/api/v1/auth/password/forgot', ['identifier' => 'nobody@example.test'])->assertStatus(202);
+    }
+
     // ───────────── R05-06 ─────────────
 
     public function test_r05_06_expired_session_is_rejected_on_dashboard_and_broadcasting(): void

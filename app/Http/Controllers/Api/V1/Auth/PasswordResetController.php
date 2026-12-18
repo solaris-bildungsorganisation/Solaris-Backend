@@ -24,11 +24,16 @@ class PasswordResetController extends Controller
     public function __invoke(ForgotPasswordRequest $request)
     {
         // N-8: البحث والإصدار والإرسال في الطابور، فيتساوى زمن الرد لحساب موجود أو غير موجود.
-        IssuePasswordResetCode::dispatch(
-            $request->string('identifier')->toString(),
-            $request->ip(),
-            $request->userAgent(),
-        );
+        try {
+            dispatch(new IssuePasswordResetCode(
+                $request->string('identifier')->toString(),
+                $request->ip(),
+                $request->userAgent(),
+            ));
+        } catch (Throwable $e) {
+            // تعطّل الطابور لا يغيّر الرد. يُسجَّل نوع الخطأ فقط دون نصه (R05-07).
+            Log::error('Failed to queue password reset code.', ['exception' => $e::class]);
+        }
 
         return response()->json([
             'message' => 'إذا كانت البيانات صحيحة، سيتم إرسال رمز استعادة كلمة المرور.',
