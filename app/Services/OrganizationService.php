@@ -116,6 +116,15 @@ class OrganizationService
     public function verify(User $actor, Organization $organization): Organization
     {
         return DB::transaction(function () use ($actor, $organization) {
+            // R05-03: القفل يضمن قراءة الحالة الفعلية لا حالة ما قبل أرشفة متزامنة.
+            $status = Organization::query()->whereKey($organization->getKey())->lockForUpdate()->value('status');
+
+            if ($status === 'archived') {
+                throw ValidationException::withMessages([
+                    'status' => ['لا يمكن توثيق مؤسسة مؤرشفة.'],
+                ]);
+            }
+
             $organization->forceFill([
                 'verified_by' => $actor->getKey(),
                 'verified_at' => now(),

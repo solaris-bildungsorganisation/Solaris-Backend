@@ -116,6 +116,12 @@ class SuccessStoryPolicy
             );
         }
 
+        if ($story->lastEditorId() === (int) $user->getKey()) {
+            return Response::deny(
+                'لا يجوز لآخر من عدّل القصة نشرها بنفسه.'
+            );
+        }
+
         if (! in_array(
             $story->consent_status,
             self::PUBLISHABLE_CONSENT,

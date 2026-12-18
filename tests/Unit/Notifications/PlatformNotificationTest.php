@@ -75,7 +75,7 @@ class PlatformNotificationTest extends TestCase
         $this->assertStringNotContainsString('Password Reset', $rawPayload);
 
         // 2. التحقق من أن الـ command مشفر فعلياً عبر فك تشفيره بنجاح
-        $decryptedJob = Crypt::decrypt($decodedPayload['data']['command']);
+        $decryptedJob = unserialize(Crypt::decrypt($decodedPayload['data']['command']));
         $this->assertInstanceOf(SendQueuedNotifications::class, $decryptedJob);
     }
 }

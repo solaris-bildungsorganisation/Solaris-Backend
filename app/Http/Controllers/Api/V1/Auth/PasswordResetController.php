@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\ForgotPasswordRequest;
 use App\Http\Requests\Auth\ResetPasswordRequest;
+use App\Jobs\IssuePasswordResetCode;
 use App\Models\AuthEvent;
 use App\Models\PasswordHistory;
 use App\Models\User;
@@ -20,52 +21,14 @@ use Illuminate\Support\Str;
 use Throwable;
 class PasswordResetController extends Controller
 {
-    public function __invoke(
-        ForgotPasswordRequest $request,
-        VerificationCodeService $verificationCodeService,
-    ) {
-        $identifier = $request->string('identifier')->toString();
-        $user = User::query()->where('email', $identifier)->first();
-        $channel = 'email';
-        $destination = $user?->email;
-
-        if (! $user) {
-            $user = User::query()->where('phone', $identifier)->first();
-            $channel = 'sms';
-            $destination = $user?->phone;
-        }
-
-        if ($user) {
-            $issuedCode = $verificationCodeService->issue(
-                channel: $channel,
-                destination: $destination,
-                userId: $user->getKey(),
-                ipAddress: $request->ip(),
-            );
-
-    if ($destination) {
-    try {
-        app(NotificationService::class)->send(
-            $user,
-            'account.password_reset',
-            [],
-            ['secret' => $issuedCode['code']]
+    public function __invoke(ForgotPasswordRequest $request)
+    {
+        // N-8: البحث والإصدار والإرسال في الطابور، فيتساوى زمن الرد لحساب موجود أو غير موجود.
+        IssuePasswordResetCode::dispatch(
+            $request->string('identifier')->toString(),
+            $request->ip(),
+            $request->userAgent(),
         );
-    } catch (Throwable $e) {
-        Log::warning('Failed to send password reset code notification.', [
-            'user_id' => $user->getKey(),
-            'exception' => $e::class,
-        ]);
-    }
-}
-
-            AuthEvent::query()->create([
-                'user_id' => $user->getKey(),
-                'event' => 'password_reset_requested',
-                'ip_address' => $request->ip(),
-                'user_agent' => $request->userAgent(),
-            ]);
-        }
 
         return response()->json([
             'message' => 'إذا كانت البيانات صحيحة، سيتم إرسال رمز استعادة كلمة المرور.',

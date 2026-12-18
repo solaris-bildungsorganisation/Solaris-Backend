@@ -116,6 +116,11 @@ class SuccessStoryService
             $locked->consent_recorded_by = null;
         }
 
+        // R05-08: تعديل المحتوى أثناء المراجعة يعيد القصة إلى مسودة حتى لا يُنشر نص لم يُراجَع.
+        if ($oldStatus === 'in_review' && $locked->isDirty()) {
+            $locked->status = 'draft';
+        }
+
         $locked->save();
 
         $this->audit(
@@ -249,6 +254,10 @@ class SuccessStoryService
                 abort(403, 'لا يجوز لمنشئ القصة نشرها بنفسه.');
             }
 
+            if ($locked->lastEditorId() === (int) $actor->getKey()) {
+                abort(403, 'لا يجوز لآخر من عدّل القصة نشرها بنفسه.');
+            }
+
             $oldStatus = $locked->status;
             $oldConsent = $locked->consent_status;
             $locked->status = 'published';
@@ -344,6 +353,17 @@ private function assertStoryScopeAndRelations(
     $this->assertGeographicDimensionsConsistent($story);
 
     $this->ensureScope($actor, $story, $permission);
+
+    // R05-15: ربط مؤسسة جديدة يتطلب أن يغطيها نطاق المنفّذ، حتى لو كانت بلا منطقة أو دولة.
+    if (
+        $story->organization_id !== null
+        && $story->isDirty('organization_id')
+        && ! ScopeGuard::covers($actor, Organization::query()->findOrFail($story->organization_id), $permission)
+    ) {
+        throw ValidationException::withMessages([
+            'organization_id' => 'المؤسسة المحددة غير موجودة.',
+        ]);
+    }
 
     if ($story->subject_user_id === null) {
         return;
