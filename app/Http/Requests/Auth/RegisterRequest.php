@@ -2,8 +2,11 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Models\Region;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class RegisterRequest extends FormRequest
 {
@@ -37,9 +40,36 @@ class RegisterRequest extends FormRequest
     'unique:users,phone',
 ],
 'account_type' => ['nullable', 'string'],
+'country_id' => ['sometimes', 'nullable', 'integer', Rule::exists('countries', 'id')->where('is_active', true)],
+'region_id' => ['sometimes', 'nullable', 'integer', Rule::exists('regions', 'id')->where('is_active', true)],
 'password' => ['required', 'string', 'min:12', 'confirmed'],
 ];
 }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            $countryId = $this->input('country_id');
+            $regionId = $this->input('region_id');
+
+            if (($countryId === null) !== ($regionId === null)) {
+                $validator->errors()->add(
+                    $countryId === null ? 'country_id' : 'region_id',
+                    'يجب تحديد الدولة والمنطقة معًا.',
+                );
+
+                return;
+            }
+
+            if ($countryId !== null && $regionId !== null
+                && ! Region::query()
+                    ->whereKey($regionId)
+                    ->where('country_id', $countryId)
+                    ->exists()) {
+                $validator->errors()->add('region_id', 'المنطقة المحددة لا تتبع الدولة المحددة.');
+            }
+        });
+    }
 
 }
 
