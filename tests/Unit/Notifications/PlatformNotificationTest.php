@@ -59,7 +59,7 @@ class PlatformNotificationTest extends TestCase
             recipientUuid: (string) Str::uuid(),
         );
 
-        $user = new User();
+        $user = new User;
         $user->id = 1;
         $user->email = 'user@example.com';
 

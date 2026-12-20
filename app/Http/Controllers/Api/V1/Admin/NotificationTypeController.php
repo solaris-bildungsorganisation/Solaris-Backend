@@ -19,7 +19,10 @@ class NotificationTypeController extends Controller
         path: '/v1/admin/notification-types',
         tags: ['Admin - Notifications'],
         summary: 'عرض أنواع الإشعارات',
-        security: [['bearerAuth' => []]],
+        security: [['sanctum' => []]],
+        parameters: [
+            new OA\Parameter(ref: '#/components/parameters/AcceptLanguage'),
+        ],
         responses: [
             new OA\Response(
                 response: 200,
@@ -28,11 +31,29 @@ class NotificationTypeController extends Controller
                     type: 'object',
                     properties: [
                         new OA\Property(property: 'data', type: 'array', items: new OA\Items(type: 'object')),
+                    ],
+                    example: [
+                        'data' => [[
+                            'id' => 5,
+                            'key' => 'security.new_login',
+                            'category' => 'security',
+                            'name' => ['ar' => 'تسجيل دخول جديد', 'en' => 'New sign-in'],
+                            'description' => ['ar' => 'إشعار عند تسجيل الدخول', 'en' => 'Notification for a new sign-in'],
+                            'sensitivity' => 'personal',
+                            'is_mandatory' => true,
+                            'default_channels' => ['in_app', 'email'],
+                            'is_active' => true,
+                            'active_templates_count' => 2,
+                            'created_at' => '2026-12-15T10:00:00.000000Z',
+                            'updated_at' => '2026-12-15T10:00:00.000000Z',
+                        ]],
                     ]
                 )
             ),
-            new OA\Response(response: 401, description: 'غير مصرح بالدخول'),
-            new OA\Response(response: 403, description: 'ليس لديك صلاحية عرض أنواع الإشعارات'),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
+            new OA\Response(response: 404, ref: '#/components/responses/NotFound'),
+            new OA\Response(response: 422, ref: '#/components/responses/ValidationError'),
         ]
     )]
     public function index()
@@ -46,8 +67,9 @@ class NotificationTypeController extends Controller
         path: '/v1/admin/notification-types/{type}',
         tags: ['Admin - Notifications'],
         summary: 'تحديث إعدادات نوع إشعار',
-        security: [['bearerAuth' => []]],
+        security: [['sanctum' => []]],
         parameters: [
+            new OA\Parameter(ref: '#/components/parameters/AcceptLanguage'),
             new OA\Parameter(
                 name: 'type',
                 in: 'path',
@@ -65,6 +87,12 @@ class NotificationTypeController extends Controller
                     new OA\Property(property: 'description', type: 'object', nullable: true, additionalProperties: new OA\AdditionalProperties(type: 'string')),
                     new OA\Property(property: 'default_channels', type: 'array', items: new OA\Items(type: 'string')),
                     new OA\Property(property: 'is_active', type: 'boolean'),
+                ],
+                example: [
+                    'name' => ['ar' => 'تسجيل دخول جديد', 'en' => 'Updated sign-in'],
+                    'description' => ['ar' => 'إشعار عند تسجيل الدخول', 'en' => 'Notification for a new sign-in'],
+                    'default_channels' => ['in_app'],
+                    'is_active' => false,
                 ]
             )
         ),
@@ -74,13 +102,29 @@ class NotificationTypeController extends Controller
                 description: 'تم تحديث نوع الإشعار',
                 content: new OA\JsonContent(
                     type: 'object',
-                    properties: [new OA\Property(property: 'data', type: 'object')]
+                    properties: [new OA\Property(property: 'data', type: 'object')],
+                    example: [
+                        'data' => [
+                            'id' => 5,
+                            'key' => 'security.new_login',
+                            'category' => 'security',
+                            'name' => ['ar' => 'تسجيل دخول جديد', 'en' => 'Updated sign-in'],
+                            'description' => ['ar' => 'إشعار عند تسجيل الدخول', 'en' => 'Notification for a new sign-in'],
+                            'sensitivity' => 'personal',
+                            'is_mandatory' => true,
+                            'default_channels' => ['in_app'],
+                            'is_active' => false,
+                            'active_templates_count' => 2,
+                            'created_at' => '2026-12-15T10:00:00.000000Z',
+                            'updated_at' => '2026-12-15T10:30:00.000000Z',
+                        ],
+                    ]
                 )
             ),
-            new OA\Response(response: 401, description: 'غير مصرح بالدخول'),
-            new OA\Response(response: 403, description: 'ليس لديك صلاحية تحديث نوع الإشعار'),
-            new OA\Response(response: 404, description: 'نوع الإشعار غير موجود'),
-            new OA\Response(response: 422, description: 'فشل التحقق من المدخلات أو قيود حساسية القنوات'),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
+            new OA\Response(response: 404, ref: '#/components/responses/NotFound'),
+            new OA\Response(response: 422, ref: '#/components/responses/ValidationError'),
         ]
     )]
     public function update(UpdateNotificationTypeRequest $request, NotificationType $type): NotificationTypeResource

@@ -1,0 +1,18 @@
+FR,Endpoints,Test_File,Status
+FR-AUTH-005,RoleAssignmentService::assign / revoke,tests/Feature/Api/V1/Admin/UserRoleTest.php; tests/Feature/Api/V1/Security/PrivilegeEscalationTest.php,منجز
+FR-AUTH-014,RoleAssignmentService::assign / revoke,tests/Feature/Api/V1/Admin/UserRoleTest.php; tests/Feature/Api/V1/Security/PrivilegeEscalationTest.php,منجز
+FR-AUTH-015,AccessScope::forOrganization / RoleAssignmentService::assign,tests/Feature/Api/V1/Security/PrivilegeEscalationTest.php; tests/Unit/Services/Rbac/ScopeGuardTest.php,جزئي
+FR-AUTH-016,GET /api/v1/me/permissions; GET /api/v1/me/scopes; POST /api/v1/me/scope,tests/Feature/Api/V1/Me/PermissionTest.php; tests/Feature/Api/V1/Security/ContextIsolationTest.php,منجز
+FR-AUTH-017,GET /api/v1/me/scopes; POST /api/v1/me/scope,tests/Feature/Api/V1/Me/PermissionTest.php; tests/Feature/Api/V1/Security/ContextIsolationTest.php; tests/Unit/Services/Rbac/EffectiveAccessTest.php; tests/Unit/Services/Rbac/ScopeGuardTest.php,منجز
+FR-AUTH-022,RoleAssignmentService (منطق الخدمة وقاعدة البيانات),tests/Feature/Api/V1/Security/PrivilegeEscalationTest.php; tests/Feature/Api/V1/Admin/UserRoleTest.php,جزئي
+FR-AUTH-028,المسارات والسياسات المحمية بـ ScopeGuard,tests/Feature/Api/V1/Security/AuthorizationMatrixTest.php; tests/Feature/Api/V1/Security/GateAndMfaTest.php; tests/Unit/Services/Rbac/ScopeGuardTest.php,منجز
+FR-COM-001,GET /api/v1/admin/notification-types,tests/Feature/Api/V1/Admin/NotificationTemplateTest.php; tests/Unit/Services/Notifications/TemplateRendererTest.php,جزئي
+FR-COM-006,GET /api/v1/admin/notification-types; PATCH /api/v1/admin/notification-types/{type},tests/Feature/Api/V1/Admin/NotificationTemplateTest.php,جزئي
+FR-COM-008,PATCH /api/v1/admin/notification-types/{type},tests/Feature/Api/V1/Admin/NotificationTemplateTest.php,منجز
+FR-COM-009,GET / POST /api/v1/admin/notification-templates; PATCH /api/v1/admin/notification-templates/{template}; POST /api/v1/admin/notification-templates/{template}/preview,tests/Feature/Api/V1/Admin/NotificationTemplateTest.php; tests/Unit/Services/Notifications/TemplateRendererTest.php,منجز
+FR-ADMIN-002,php artisan metrics:snapshot; GET /api/v1/admin/metrics,tests/Feature/Api/V1/Admin/MetricsSnapshotCommandTest.php; tests/Feature/Api/V1/Admin/MetricsApiTest.php,جزئي
+FR-ADMIN-003,غير مفعّل في الموجة 1,tests/Feature/Api/V1/Admin/MetricsApiTest.php,مؤجل
+FR-ADMIN-004,غير مفعّل في الموجة 1,tests/Feature/Api/V1/Admin/MetricsApiTest.php,مؤجل
+FR-ADMIN-005,غير مفعّل في الموجة 1,tests/Feature/Api/V1/Admin/MetricsApiTest.php,مؤجل
+FR-ADMIN-006,GET /api/v1/admin/metrics,tests/Feature/Api/V1/Admin/MetricsApiTest.php,جزئي
+FR-ADMIN-010,GET /api/v1/admin/metrics,tests/Feature/Api/V1/Admin/MetricsApiTest.php,جزئي

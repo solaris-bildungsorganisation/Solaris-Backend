@@ -96,6 +96,17 @@ class PrivilegeEscalationTest extends TestCase
         $this->assertTrue(DB::table('model_has_roles')->where(['model_id' => $target->id, 'scope_id' => $orgScope->id, 'granted_by' => $admin->id])->exists());
     }
 
+    public function test_assignment_is_rejected_when_the_target_role_rank_is_not_lower(): void
+    {
+        $admin = $this->actAs($this->userWithRole('platform_admin'));
+        $target = User::factory()->create();
+
+        Role::query()->where('name', 'mentor')->update(['rank' => 90]);
+
+        $this->assertRejected(RoleAssignmentException::RANK_TOO_HIGH,
+            fn () => $this->service->assign($admin, $target, 'mentor', $this->globalScope(), 'assignment test'));
+    }
+
     public function test_assignee_without_roles_assign_permission_is_rejected(): void
     {
         $learner = $this->actAs($this->userWithRole('learner'));

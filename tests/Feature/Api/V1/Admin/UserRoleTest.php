@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api\V1\Admin;
 
+use App\Models\AccessScope;
 use App\Models\User;
 use App\Services\Rbac\RoleAssignmentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -68,6 +69,36 @@ class UserRoleTest extends TestCase
 
         $this->assertSame(1, DB::table('activity_log')->where(['log_name' => 'rbac', 'event' => 'role_revoked'])->count());
         $this->assertFalse($this->actAs($mentor)->can('profile.view_own'));
+    }
+
+    public function test_assignment_preflight_and_organization_membership_revocation(): void
+    {
+        $admin = $this->actAs($this->userWithRole('platform_admin'));
+        $target = User::factory()->create();
+
+        $this->assertTrue($this->service->canAssign($admin, $target, 'mentor', $this->globalScope()));
+        $this->assertFalse($this->service->canAssign($admin, $target, 'super_admin', $this->globalScope()));
+        $this->assertTrue($this->service->canGrant($admin, 'mentor', $this->globalScope()));
+        $this->assertFalse($this->service->canGrant($admin, 'platform_admin', $this->globalScope()));
+
+        $organization = $this->makeOrganization();
+        $scope = AccessScope::forOrganization($organization);
+        $organizationAdmin = $this->actAs(
+            $this->userWithRole('organization_admin', $scope),
+            $scope,
+            'organization',
+        );
+        $this->grantRole($target, 'instructor', $scope);
+
+        $this->service->revokeOrganizationMembershipRoles($organizationAdmin, $target, $scope, 'membership ended');
+
+        $this->assertFalse(
+            DB::table('model_has_roles')->where(['model_id' => $target->id, 'scope_id' => $scope->id])->exists()
+        );
+        $this->assertSame(
+            1,
+            DB::table('activity_log')->where(['log_name' => 'rbac', 'event' => 'role_revoked'])->count()
+        );
     }
 
     public function test_system_assignment_has_no_granter(): void

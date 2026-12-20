@@ -372,6 +372,51 @@ class NotificationTemplateTest extends TestCase
             ->assertJsonPath('data.body', 'Code  ');
     }
 
+    public function test_all_six_notification_management_routes_require_authentication(): void
+    {
+        $this->getJson('/api/v1/admin/notification-types')->assertUnauthorized();
+        $this->patchJson('/api/v1/admin/notification-types/1', ['is_active' => false])->assertUnauthorized();
+        $this->getJson('/api/v1/admin/notification-templates')->assertUnauthorized();
+        $this->postJson('/api/v1/admin/notification-templates', [])->assertUnauthorized();
+        $this->patchJson('/api/v1/admin/notification-templates/1', ['is_active' => false])->assertUnauthorized();
+        $this->postJson('/api/v1/admin/notification-templates/1/preview', ['data' => []])->assertUnauthorized();
+    }
+
+    public function test_missing_notification_resources_return_not_found(): void
+    {
+        [, $token] = $this->adminWithToken();
+        $missingId = PHP_INT_MAX;
+
+        $this->withToken($token)
+            ->patchJson("/api/v1/admin/notification-types/{$missingId}", ['is_active' => false])
+            ->assertNotFound();
+        $this->withToken($token)
+            ->patchJson("/api/v1/admin/notification-templates/{$missingId}", ['is_active' => false])
+            ->assertNotFound();
+        $this->withToken($token)
+            ->postJson("/api/v1/admin/notification-templates/{$missingId}/preview", ['data' => []])
+            ->assertNotFound();
+    }
+
+    public function test_template_update_and_preview_reject_invalid_payloads(): void
+    {
+        [, $token] = $this->adminWithToken();
+        $template = $this->makeTemplate(
+            $this->makeNotificationType(),
+            NotificationChannel::query()->where('key', 'in_app')->firstOrFail(),
+            $this->arabic
+        );
+
+        $this->withToken($token)
+            ->patchJson("/api/v1/admin/notification-templates/{$template->id}", ['is_active' => 'enabled'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('is_active');
+        $this->withToken($token)
+            ->postJson("/api/v1/admin/notification-templates/{$template->id}/preview", ['data' => 'not-an-array'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('data');
+    }
+
     public function test_country_scoped_and_unprivileged_users_are_forbidden_from_all_six_routes(): void
     {
         $type = $this->makeNotificationType();

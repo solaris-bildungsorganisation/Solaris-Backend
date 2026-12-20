@@ -25,7 +25,8 @@ class PermissionController extends Controller
         description: 'الصلاحيات الفعلية = أدوار النطاق العام ∪ أدوار النطاق الفعّال، مفلترة بالسياق الفعّال (الصلاحيات الذاتية تسري دائمًا). '
             .'mfa_required: الصلاحيات التي تتطلب MFA (في وضع warn تُسمح مع تسجيل تحذير — القرار D8). '
             .'mfa.confirmed = للجلسة تحقق 2FA حديث (step-up خلال 15 دقيقة عبر POST /v1/me/2fa/verify)؛ mfa.enforced = الرفض مفعّل لهذا المستخدم.',
-        security: [['bearerAuth' => []]],
+        security: [['sanctum' => []]],
+        parameters: [new OA\Parameter(ref: '#/components/parameters/AcceptLanguage')],
         responses: [
             new OA\Response(
                 response: 200,
@@ -47,7 +48,11 @@ class PermissionController extends Controller
                     ],
                 ),
             ),
-            new OA\Response(response: 401, description: 'التوكن مفقود أو غير صالح'),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
+            new OA\Response(response: 404, ref: '#/components/responses/NotFound'),
+            new OA\Response(response: 422, ref: '#/components/responses/ValidationError'),
+            new OA\Response(response: 429, ref: '#/components/responses/TooManyRequests'),
         ]
     )]
     public function __invoke(Request $request, MfaGuard $mfa): JsonResponse

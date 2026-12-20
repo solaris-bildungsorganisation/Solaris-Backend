@@ -557,6 +557,9 @@
                 "operationId": "adminMetricsIndex",
                 "parameters": [
                     {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    },
+                    {
                         "name": "keys[]",
                         "in": "query",
                         "description": "Wave 1 metric keys.",
@@ -735,23 +738,68 @@
                                         }
                                     },
                                     "type": "object"
+                                },
+                                "example": {
+                                    "data": [
+                                        {
+                                            "metric_key": "users.by_status",
+                                            "period_type": "month",
+                                            "aggregation": "last",
+                                            "scope": {
+                                                "country_id": 1,
+                                                "region_id": 12,
+                                                "organization_id": null
+                                            },
+                                            "dimensions": {
+                                                "status": "active"
+                                            },
+                                            "series": [
+                                                {
+                                                    "period_start": "2025-01-01",
+                                                    "period_end": "2025-01-31",
+                                                    "snapshot_date": "2025-01-31",
+                                                    "value": "125.0000"
+                                                },
+                                                {
+                                                    "period_start": "2025-02-01",
+                                                    "period_end": "2025-02-28",
+                                                    "snapshot_date": "2025-02-28",
+                                                    "value": "132.0000"
+                                                }
+                                            ]
+                                        }
+                                    ],
+                                    "meta": {
+                                        "period": "month",
+                                        "from": "2025-01-01",
+                                        "to": "2025-02-28",
+                                        "source_period_type": "day",
+                                        "scope": {
+                                            "country_id": 1,
+                                            "region_id": 12,
+                                            "organization_id": null
+                                        }
+                                    }
                                 }
                             }
                         }
                     },
                     "401": {
-                        "description": "Unauthenticated."
+                        "$ref": "#/components/responses/Unauthorized"
                     },
                     "403": {
-                        "description": "Missing metrics.view permission or requested scope is outside the caller’s authorization."
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
                     },
                     "422": {
-                        "description": "Invalid metric key, date range, or scope filter."
+                        "$ref": "#/components/responses/ValidationError"
                     }
                 },
                 "security": [
                     {
-                        "bearerAuth": []
+                        "sanctum": []
                     }
                 ]
             }
@@ -764,6 +812,9 @@
                 "summary": "عرض قوالب الإشعارات",
                 "operationId": "121586998754a8f09303dd3ff3b62b76",
                 "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    },
                     {
                         "name": "type",
                         "in": "query",
@@ -819,20 +870,72 @@
                                         }
                                     },
                                     "type": "object"
+                                },
+                                "example": {
+                                    "data": [
+                                        {
+                                            "id": 12,
+                                            "notification_type_id": 5,
+                                            "channel_id": 1,
+                                            "language_id": 1,
+                                            "subject": "تسجيل دخول جديد",
+                                            "body": "تم تسجيل الدخول إلى حسابك من جهاز جديد.",
+                                            "version": 1,
+                                            "is_active": true,
+                                            "created_at": "2026-12-15T10:00:00.000000Z",
+                                            "updated_at": "2026-12-15T10:00:00.000000Z",
+                                            "type": {
+                                                "id": 5,
+                                                "key": "security.new_login",
+                                                "name": {
+                                                    "ar": "تسجيل دخول جديد",
+                                                    "en": "New sign-in"
+                                                },
+                                                "sensitivity": "personal"
+                                            },
+                                            "channel": {
+                                                "id": 1,
+                                                "key": "in_app",
+                                                "name": {
+                                                    "ar": "داخل المنصة",
+                                                    "en": "In-app"
+                                                },
+                                                "supports_sensitive": true
+                                            },
+                                            "language": {
+                                                "id": 1,
+                                                "code": "ar",
+                                                "name": {
+                                                    "ar": "العربية",
+                                                    "en": "Arabic"
+                                                }
+                                            },
+                                            "updater": {
+                                                "uuid": "550e8400-e29b-41d4-a716-446655440000",
+                                                "name": "Admin User"
+                                            }
+                                        }
+                                    ]
                                 }
                             }
                         }
                     },
                     "401": {
-                        "description": "غير مصرح بالدخول"
+                        "$ref": "#/components/responses/Unauthorized"
                     },
                     "403": {
-                        "description": "ليس لديك صلاحية عرض قوالب الإشعارات"
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
                     }
                 },
                 "security": [
                     {
-                        "bearerAuth": []
+                        "sanctum": []
                     }
                 ]
             },
@@ -842,6 +945,11 @@
                 ],
                 "summary": "إنشاء إصدار جديد من قالب إشعار",
                 "operationId": "8ff3a3fc27f77e2ebe539aa7bf403dd7",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    }
+                ],
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -877,6 +985,13 @@
                                     }
                                 },
                                 "type": "object"
+                            },
+                            "example": {
+                                "notification_type_id": 5,
+                                "channel_id": 1,
+                                "language_id": 1,
+                                "subject": "تسجيل دخول جديد",
+                                "body": "تم تسجيل الدخول إلى حسابك من جهاز جديد."
                             }
                         }
                     }
@@ -893,23 +1008,70 @@
                                         }
                                     },
                                     "type": "object"
+                                },
+                                "example": {
+                                    "data": {
+                                        "id": 12,
+                                        "notification_type_id": 5,
+                                        "channel_id": 1,
+                                        "language_id": 1,
+                                        "subject": "تسجيل دخول جديد",
+                                        "body": "تم تسجيل الدخول إلى حسابك من جهاز جديد.",
+                                        "version": 1,
+                                        "is_active": true,
+                                        "created_at": "2026-12-15T10:00:00.000000Z",
+                                        "updated_at": "2026-12-15T10:00:00.000000Z",
+                                        "type": {
+                                            "id": 5,
+                                            "key": "security.new_login",
+                                            "name": {
+                                                "ar": "تسجيل دخول جديد",
+                                                "en": "New sign-in"
+                                            },
+                                            "sensitivity": "personal"
+                                        },
+                                        "channel": {
+                                            "id": 1,
+                                            "key": "in_app",
+                                            "name": {
+                                                "ar": "داخل المنصة",
+                                                "en": "In-app"
+                                            },
+                                            "supports_sensitive": true
+                                        },
+                                        "language": {
+                                            "id": 1,
+                                            "code": "ar",
+                                            "name": {
+                                                "ar": "العربية",
+                                                "en": "Arabic"
+                                            }
+                                        },
+                                        "updater": {
+                                            "uuid": "550e8400-e29b-41d4-a716-446655440000",
+                                            "name": "Admin User"
+                                        }
+                                    }
                                 }
                             }
                         }
                     },
                     "401": {
-                        "description": "غير مصرح بالدخول"
+                        "$ref": "#/components/responses/Unauthorized"
                     },
                     "403": {
-                        "description": "ليس لديك صلاحية إنشاء قالب إشعار"
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
                     },
                     "422": {
-                        "description": "فشل التحقق من المدخلات أو قيود حساسية القنوات"
+                        "$ref": "#/components/responses/ValidationError"
                     }
                 },
                 "security": [
                     {
-                        "bearerAuth": []
+                        "sanctum": []
                     }
                 ]
             }
@@ -922,6 +1084,9 @@
                 "summary": "تحديث حالة قالب إشعار",
                 "operationId": "ee979f26b22a9fad3384a0643f5faff5",
                 "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    },
                     {
                         "name": "template",
                         "in": "path",
@@ -946,6 +1111,9 @@
                                     }
                                 },
                                 "type": "object"
+                            },
+                            "example": {
+                                "is_active": false
                             }
                         }
                     }
@@ -962,26 +1130,70 @@
                                         }
                                     },
                                     "type": "object"
+                                },
+                                "example": {
+                                    "data": {
+                                        "id": 12,
+                                        "notification_type_id": 5,
+                                        "channel_id": 1,
+                                        "language_id": 1,
+                                        "subject": "تسجيل دخول جديد",
+                                        "body": "تم تسجيل الدخول إلى حسابك من جهاز جديد.",
+                                        "version": 1,
+                                        "is_active": false,
+                                        "created_at": "2026-12-15T10:00:00.000000Z",
+                                        "updated_at": "2026-12-15T10:30:00.000000Z",
+                                        "type": {
+                                            "id": 5,
+                                            "key": "security.new_login",
+                                            "name": {
+                                                "ar": "تسجيل دخول جديد",
+                                                "en": "New sign-in"
+                                            },
+                                            "sensitivity": "personal"
+                                        },
+                                        "channel": {
+                                            "id": 1,
+                                            "key": "in_app",
+                                            "name": {
+                                                "ar": "داخل المنصة",
+                                                "en": "In-app"
+                                            },
+                                            "supports_sensitive": true
+                                        },
+                                        "language": {
+                                            "id": 1,
+                                            "code": "ar",
+                                            "name": {
+                                                "ar": "العربية",
+                                                "en": "Arabic"
+                                            }
+                                        },
+                                        "updater": {
+                                            "uuid": "550e8400-e29b-41d4-a716-446655440000",
+                                            "name": "Admin User"
+                                        }
+                                    }
                                 }
                             }
                         }
                     },
                     "401": {
-                        "description": "غير مصرح بالدخول"
+                        "$ref": "#/components/responses/Unauthorized"
                     },
                     "403": {
-                        "description": "ليس لديك صلاحية تحديث القالب"
+                        "$ref": "#/components/responses/Forbidden"
                     },
                     "404": {
-                        "description": "القالب غير موجود"
+                        "$ref": "#/components/responses/NotFound"
                     },
                     "422": {
-                        "description": "فشل التحقق من المدخلات"
+                        "$ref": "#/components/responses/ValidationError"
                     }
                 },
                 "security": [
                     {
-                        "bearerAuth": []
+                        "sanctum": []
                     }
                 ]
             }
@@ -994,6 +1206,9 @@
                 "summary": "معاينة قالب إشعار",
                 "operationId": "2aaf31273e09d975cfb1f877b4790564",
                 "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    },
                     {
                         "name": "template",
                         "in": "path",
@@ -1017,6 +1232,12 @@
                                     }
                                 },
                                 "type": "object"
+                            },
+                            "example": {
+                                "data": {
+                                    "name": "Firas",
+                                    "message": "ABC"
+                                }
                             }
                         }
                     }
@@ -1042,26 +1263,32 @@
                                         }
                                     },
                                     "type": "object"
+                                },
+                                "example": {
+                                    "data": {
+                                        "subject": "Hello Firas",
+                                        "body": "Code ABC"
+                                    }
                                 }
                             }
                         }
                     },
                     "401": {
-                        "description": "غير مصرح بالدخول"
+                        "$ref": "#/components/responses/Unauthorized"
                     },
                     "403": {
-                        "description": "ليس لديك صلاحية معاينة القالب"
+                        "$ref": "#/components/responses/Forbidden"
                     },
                     "404": {
-                        "description": "القالب غير موجود"
+                        "$ref": "#/components/responses/NotFound"
                     },
                     "422": {
-                        "description": "فشل التحقق من بيانات المعاينة"
+                        "$ref": "#/components/responses/ValidationError"
                     }
                 },
                 "security": [
                     {
-                        "bearerAuth": []
+                        "sanctum": []
                     }
                 ]
             }
@@ -1073,6 +1300,11 @@
                 ],
                 "summary": "عرض أنواع الإشعارات",
                 "operationId": "310fd55527e658e9a2312aca4eeea21a",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "قائمة أنواع الإشعارات مع عدد القوالب النشطة",
@@ -1088,20 +1320,53 @@
                                         }
                                     },
                                     "type": "object"
+                                },
+                                "example": {
+                                    "data": [
+                                        {
+                                            "id": 5,
+                                            "key": "security.new_login",
+                                            "category": "security",
+                                            "name": {
+                                                "ar": "تسجيل دخول جديد",
+                                                "en": "New sign-in"
+                                            },
+                                            "description": {
+                                                "ar": "إشعار عند تسجيل الدخول",
+                                                "en": "Notification for a new sign-in"
+                                            },
+                                            "sensitivity": "personal",
+                                            "is_mandatory": true,
+                                            "default_channels": [
+                                                "in_app",
+                                                "email"
+                                            ],
+                                            "is_active": true,
+                                            "active_templates_count": 2,
+                                            "created_at": "2026-12-15T10:00:00.000000Z",
+                                            "updated_at": "2026-12-15T10:00:00.000000Z"
+                                        }
+                                    ]
                                 }
                             }
                         }
                     },
                     "401": {
-                        "description": "غير مصرح بالدخول"
+                        "$ref": "#/components/responses/Unauthorized"
                     },
                     "403": {
-                        "description": "ليس لديك صلاحية عرض أنواع الإشعارات"
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
                     }
                 },
                 "security": [
                     {
-                        "bearerAuth": []
+                        "sanctum": []
                     }
                 ]
             }
@@ -1114,6 +1379,9 @@
                 "summary": "تحديث إعدادات نوع إشعار",
                 "operationId": "61ec61c72fe0042cfacf8529e107087d",
                 "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    },
                     {
                         "name": "type",
                         "in": "path",
@@ -1154,6 +1422,20 @@
                                     }
                                 },
                                 "type": "object"
+                            },
+                            "example": {
+                                "name": {
+                                    "ar": "تسجيل دخول جديد",
+                                    "en": "Updated sign-in"
+                                },
+                                "description": {
+                                    "ar": "إشعار عند تسجيل الدخول",
+                                    "en": "Notification for a new sign-in"
+                                },
+                                "default_channels": [
+                                    "in_app"
+                                ],
+                                "is_active": false
                             }
                         }
                     }
@@ -1170,26 +1452,50 @@
                                         }
                                     },
                                     "type": "object"
+                                },
+                                "example": {
+                                    "data": {
+                                        "id": 5,
+                                        "key": "security.new_login",
+                                        "category": "security",
+                                        "name": {
+                                            "ar": "تسجيل دخول جديد",
+                                            "en": "Updated sign-in"
+                                        },
+                                        "description": {
+                                            "ar": "إشعار عند تسجيل الدخول",
+                                            "en": "Notification for a new sign-in"
+                                        },
+                                        "sensitivity": "personal",
+                                        "is_mandatory": true,
+                                        "default_channels": [
+                                            "in_app"
+                                        ],
+                                        "is_active": false,
+                                        "active_templates_count": 2,
+                                        "created_at": "2026-12-15T10:00:00.000000Z",
+                                        "updated_at": "2026-12-15T10:30:00.000000Z"
+                                    }
                                 }
                             }
                         }
                     },
                     "401": {
-                        "description": "غير مصرح بالدخول"
+                        "$ref": "#/components/responses/Unauthorized"
                     },
                     "403": {
-                        "description": "ليس لديك صلاحية تحديث نوع الإشعار"
+                        "$ref": "#/components/responses/Forbidden"
                     },
                     "404": {
-                        "description": "نوع الإشعار غير موجود"
+                        "$ref": "#/components/responses/NotFound"
                     },
                     "422": {
-                        "description": "فشل التحقق من المدخلات أو قيود حساسية القنوات"
+                        "$ref": "#/components/responses/ValidationError"
                     }
                 },
                 "security": [
                     {
-                        "bearerAuth": []
+                        "sanctum": []
                     }
                 ]
             }
@@ -2645,6 +2951,167 @@
                 ]
             }
         },
+        "/v1/admin/system/status": {
+            "get": {
+                "tags": [
+                    "Admin - System"
+                ],
+                "summary": "حالة النظام بنظرة واحدة للمسؤولين",
+                "description": "Requires the dashboard.view permission. فحص قاعدة البيانات مع زمن الاستجابة، وفحص الكاش بدورة كاملة (كتابة ثم قراءة ثم حذف)، وعدد المهام المنتظرة في طوابير notifications وreports وdefault، وعدد المهام الفاشلة، مع نسخة التطبيق والبيئة والوقت. فشل أي فحص يظهر down والحالة العامة degraded والرد يبقى 200. لا يُعاد أي قدر حساس؛ الأخطاء تُسجَّل في الـ log فقط.",
+                "operationId": "adminSystemStatus",
+                "responses": {
+                    "200": {
+                        "description": "حالة النظام — ok أو degraded، والرد 200 في الحالتين",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "required": [
+                                                "status",
+                                                "checks",
+                                                "application"
+                                            ],
+                                            "properties": {
+                                                "status": {
+                                                    "type": "string",
+                                                    "example": "ok",
+                                                    "enum": [
+                                                        "ok",
+                                                        "degraded"
+                                                    ]
+                                                },
+                                                "checks": {
+                                                    "required": [
+                                                        "database",
+                                                        "cache",
+                                                        "queues",
+                                                        "failed_jobs"
+                                                    ],
+                                                    "properties": {
+                                                        "database": {
+                                                            "properties": {
+                                                                "status": {
+                                                                    "type": "string",
+                                                                    "example": "ok",
+                                                                    "enum": [
+                                                                        "ok",
+                                                                        "down"
+                                                                    ]
+                                                                },
+                                                                "latency_ms": {
+                                                                    "type": "integer",
+                                                                    "example": 3
+                                                                }
+                                                            },
+                                                            "type": "object"
+                                                        },
+                                                        "cache": {
+                                                            "properties": {
+                                                                "status": {
+                                                                    "type": "string",
+                                                                    "example": "ok",
+                                                                    "enum": [
+                                                                        "ok",
+                                                                        "down"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "type": "object"
+                                                        },
+                                                        "queues": {
+                                                            "properties": {
+                                                                "status": {
+                                                                    "type": "string",
+                                                                    "example": "ok",
+                                                                    "enum": [
+                                                                        "ok",
+                                                                        "down"
+                                                                    ]
+                                                                },
+                                                                "pending": {
+                                                                    "properties": {
+                                                                        "default": {
+                                                                            "type": "integer",
+                                                                            "example": 0
+                                                                        },
+                                                                        "notifications": {
+                                                                            "type": "integer",
+                                                                            "example": 2
+                                                                        },
+                                                                        "reports": {
+                                                                            "type": "integer",
+                                                                            "example": 0
+                                                                        }
+                                                                    },
+                                                                    "type": "object"
+                                                                }
+                                                            },
+                                                            "type": "object"
+                                                        },
+                                                        "failed_jobs": {
+                                                            "properties": {
+                                                                "status": {
+                                                                    "type": "string",
+                                                                    "example": "ok",
+                                                                    "enum": [
+                                                                        "ok",
+                                                                        "down"
+                                                                    ]
+                                                                },
+                                                                "count": {
+                                                                    "type": "integer",
+                                                                    "example": 0
+                                                                }
+                                                            },
+                                                            "type": "object"
+                                                        }
+                                                    },
+                                                    "type": "object"
+                                                },
+                                                "application": {
+                                                    "properties": {
+                                                        "version": {
+                                                            "type": "string",
+                                                            "example": "1.0.0"
+                                                        },
+                                                        "environment": {
+                                                            "type": "string",
+                                                            "example": "production"
+                                                        },
+                                                        "time": {
+                                                            "type": "string",
+                                                            "example": "2026-12-15T10:30:00+02:00"
+                                                        }
+                                                    },
+                                                    "type": "object"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated."
+                    },
+                    "403": {
+                        "description": "Missing dashboard.view permission."
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/v1/admin/translations": {
             "get": {
                 "tags": [
@@ -3944,6 +4411,11 @@
                 "summary": "صلاحياتي الفعلية في السياق والنطاق الفعّالين",
                 "description": "الصلاحيات الفعلية = أدوار النطاق العام ∪ أدوار النطاق الفعّال، مفلترة بالسياق الفعّال (الصلاحيات الذاتية تسري دائمًا). mfa_required: الصلاحيات التي تتطلب MFA (في وضع warn تُسمح مع تسجيل تحذير — القرار D8). mfa.confirmed = للجلسة تحقق 2FA حديث (step-up خلال 15 دقيقة عبر POST /v1/me/2fa/verify)؛ mfa.enforced = الرفض مفعّل لهذا المستخدم.",
                 "operationId": "a703339c39ffa2c242f5ae1f8f580df5",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "نجاح",
@@ -4004,12 +4476,24 @@
                         }
                     },
                     "401": {
-                        "description": "التوكن مفقود أو غير صالح"
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
                     }
                 },
                 "security": [
                     {
-                        "bearerAuth": []
+                        "sanctum": []
                     }
                 ]
             }
@@ -4243,17 +4727,84 @@
                 ],
                 "summary": "النطاقات التي أملك فيها أدوارًا (للاختيار منها)",
                 "operationId": "bd76dbecf1aa3f1f5e0232702eecd496",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    }
+                ],
                 "responses": {
                     "200": {
-                        "description": "قائمة النطاقات؛ النطاق العام دائمًا موجود، و active يحدد الفعّال حاليًا"
+                        "description": "قائمة النطاقات؛ النطاق العام دائمًا موجود، و active يحدد الفعّال حاليًا",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "data": [
+                                        {
+                                            "id": 1,
+                                            "type": "global",
+                                            "country_id": null,
+                                            "region_id": null,
+                                            "organization": null,
+                                            "roles": [
+                                                "platform_admin"
+                                            ],
+                                            "active": false
+                                        },
+                                        {
+                                            "id": 4,
+                                            "type": "organization",
+                                            "country_id": null,
+                                            "region_id": null,
+                                            "organization": {
+                                                "uuid": "550e8400-e29b-41d4-a716-446655440000",
+                                                "name": "Solaris Learning Center"
+                                            },
+                                            "roles": [
+                                                "organization_admin"
+                                            ],
+                                            "active": true
+                                        }
+                                    ],
+                                    "meta": {
+                                        "contexts": [
+                                            {
+                                                "id": 11,
+                                                "key": "administration",
+                                                "is_default": true,
+                                                "active": true
+                                            },
+                                            {
+                                                "id": 12,
+                                                "key": "organization",
+                                                "is_default": false,
+                                                "active": false
+                                            }
+                                        ]
+                                    }
+                                }
+                            }
+                        }
                     },
                     "401": {
-                        "description": "التوكن مفقود أو غير صالح"
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
                     }
                 },
                 "security": [
                     {
-                        "bearerAuth": []
+                        "sanctum": []
                     }
                 ]
             }
@@ -4265,6 +4816,11 @@
                 ],
                 "summary": "تفعيل نطاق للجلسة الحالية",
                 "operationId": "9232d36176fb8c735a7c7a82545cfa94",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    }
+                ],
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -4292,18 +4848,83 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "تم التفعيل؛ الاستجابة = صلاحياتي في النطاق الجديد (مثل GET /me/permissions)"
+                        "description": "تم التفعيل؛ الاستجابة = صلاحياتي في النطاق الجديد (مثل GET /me/permissions)",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "data": {
+                                        "context": {
+                                            "id": 12,
+                                            "key": "organization"
+                                        },
+                                        "scope": {
+                                            "id": 4,
+                                            "type": "organization",
+                                            "country_id": null,
+                                            "region_id": null,
+                                            "organization_uuid": "550e8400-e29b-41d4-a716-446655440000"
+                                        },
+                                        "is_super_admin": false,
+                                        "roles": [
+                                            {
+                                                "name": "organization_admin",
+                                                "rank": 50,
+                                                "scope_id": 4,
+                                                "scope_type": "organization",
+                                                "counted": true,
+                                                "expires_at": null
+                                            }
+                                        ],
+                                        "permissions": [
+                                            "dashboard.view",
+                                            "organization.view",
+                                            "users.view"
+                                        ],
+                                        "mfa_required": [],
+                                        "mfa": {
+                                            "mode": "warn",
+                                            "enforced": false,
+                                            "two_factor_enabled": true,
+                                            "confirmed": true
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     },
                     "409": {
-                        "description": "التوكن غير مرتبط بجلسة"
+                        "description": "التوكن غير مرتبط بجلسة",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                },
+                                "example": {
+                                    "message": "التوكن الحالي غير مرتبط بجلسة. سجّل الدخول من جديد."
+                                }
+                            }
+                        }
                     },
                     "422": {
-                        "description": "نطاق أو سياق غير متاح لك"
+                        "$ref": "#/components/responses/ValidationError"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
                     }
                 },
                 "security": [
                     {
-                        "bearerAuth": []
+                        "sanctum": []
                     }
                 ]
             }
@@ -6074,6 +6695,10 @@
         {
             "name": "Admin - Success Stories",
             "description": "Admin - Success Stories"
+        },
+        {
+            "name": "Admin - System",
+            "description": "Admin - System"
         },
         {
             "name": "Admin - Users",
