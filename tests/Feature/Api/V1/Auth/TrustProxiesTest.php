@@ -16,10 +16,6 @@ class TrustProxiesTest extends TestCase
 
     public function test_forge_host_does_not_make_framework_trust_forwarded_for(): void
     {
-        $this->markTestSkipped(
-            'R05-05: fails on Laravel 12.70.2 (CVE-2026-142635). Enable after upgrading to 12.73.0+.'
-        );
-
         $this->assertSpoofedHeaderIsThrottled('http://victim.on-forge.com');
     }
 

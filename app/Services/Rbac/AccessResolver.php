@@ -3,6 +3,7 @@
 namespace App\Services\Rbac;
 
 use App\Models\AccessScope;
+use App\Models\OrganizationMembership;
 use App\Models\User;
 use App\Models\UserSession;
 use Database\Seeders\Rbac\RbacCatalog;
@@ -196,6 +197,12 @@ class AccessResolver
             ->where('r.is_active', true)
             ->where(fn ($q) => $q->whereNull('s.organization_id')
                 ->orWhere(fn ($q) => $q->where('o.status', 'active')->whereNull('o.deleted_at')))
+            // N-5: لا تُحسب أدوار المؤسسة لمن عُلّقت عضويته أو انتهت.
+            ->whereNotExists(fn ($q) => $q->select(DB::raw(1))
+                ->from('organization_memberships as om')
+                ->whereColumn('om.organization_id', 's.organization_id')
+                ->whereColumn('om.user_id', 'mhr.model_id')
+                ->whereIn('om.status', OrganizationMembership::INACTIVE_STATUSES))
             ->orderByDesc('r.rank')
             ->get(['mhr.role_id', 'mhr.scope_id', 'mhr.expires_at', 'r.name', 'r.rank', 'r.context_id'])
             ->all();

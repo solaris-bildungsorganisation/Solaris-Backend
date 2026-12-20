@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api\V1\Me;
 
 use App\Http\Controllers\Controller;
 use App\Models\AccessScope;
+use App\Models\Organization;
+use App\Models\OrganizationMembership;
 use App\Models\User;
 use App\Services\Rbac\AccessResolver;
 use App\Services\Rbac\MfaGuard;
@@ -78,9 +80,9 @@ class ScopeController extends Controller
         $activeContext = $user->effectiveAccess()->activeContextId;
 
         return response()->json([
-            'data' => array_map(fn (array $s) => [...$s, 'active' => $s['id'] === $activeId], $this->availableScopes($user)),
+            'data' => array_map(fn(array $s) => [...$s, 'active' => $s['id'] === $activeId], $this->availableScopes($user)),
             'meta' => [
-                'contexts' => array_map(fn (array $c) => [...$c, 'active' => $c['id'] === $activeContext], $this->availableContexts($user)),
+                'contexts' => array_map(fn(array $c) => [...$c, 'active' => $c['id'] === $activeContext], $this->availableContexts($user)),
             ],
         ]);
     }
@@ -95,8 +97,13 @@ class ScopeController extends Controller
             required: true,
             content: new OA\JsonContent(required: ['scope_id'], properties: [
                 new OA\Property(property: 'scope_id', type: 'integer', example: 4),
-                new OA\Property(property: 'context', type: 'string', nullable: true, example: 'organization',
-                    description: 'اختياري: تفعيل سياق من سياقاتي النشطة مع النطاق (دمج مع تبديل السياق — ورقة B4)'),
+                new OA\Property(
+                    property: 'context',
+                    type: 'string',
+                    nullable: true,
+                    example: 'organization',
+                    description: 'اختياري: تفعيل سياق من سياقاتي النشطة مع النطاق (دمج مع تبديل السياق — ورقة B4)'
+                ),
             ])
         ),
         responses: [
@@ -161,7 +168,7 @@ class ScopeController extends Controller
         $user = $request->user();
 
         $allowed = array_column($this->availableScopes($user), 'id');
-        if (! in_array((int) $data['scope_id'], $allowed, true)) {
+        if (!in_array((int) $data['scope_id'], $allowed, true)) {
             return response()->json([
                 'message' => 'هذا النطاق غير متاح لك.',
                 'errors' => ['scope_id' => ['لا تملك أي دور فعّال في هذا النطاق.']],
@@ -169,7 +176,7 @@ class ScopeController extends Controller
         }
 
         $contextId = null;
-        if (! empty($data['context'])) {
+        if (!empty($data['context'])) {
             $contextId = collect($this->availableContexts($user))->firstWhere('key', $data['context'])['id'] ?? null;
             if ($contextId === null) {
                 return response()->json([
@@ -180,7 +187,7 @@ class ScopeController extends Controller
         }
 
         $session = $user->currentSession();
-        if (! $session) {
+        if (!$session) {
             return response()->json(['message' => 'التوكن الحالي غير مرتبط بجلسة. سجّل الدخول من جديد.'], 409);
         }
 
@@ -188,7 +195,7 @@ class ScopeController extends Controller
         $session->forceFill(array_filter([
             'active_scope_id' => (int) $data['scope_id'],
             'active_context_id' => $contextId,
-        ], fn ($v) => $v !== null))->save();
+        ], fn($v) => $v !== null))->save();
         $resolver->flush();
         app(PermissionRegistrar::class)->setPermissionsTeamId((int) $data['scope_id']);
 
@@ -216,7 +223,7 @@ class ScopeController extends Controller
             ->where('c.is_active', true)
             ->orderBy('c.sort_order')
             ->get(['c.id', 'c.key', 'uc.is_default'])
-            ->map(fn ($c) => ['id' => (int) $c->id, 'key' => $c->key, 'is_default' => (bool) $c->is_default])
+            ->map(fn($c) => ['id' => (int) $c->id, 'key' => $c->key, 'is_default' => (bool) $c->is_default])
             ->all();
     }
 
@@ -226,21 +233,27 @@ class ScopeController extends Controller
         $t = config('permission.table_names');
         $globalId = (int) config('solaris.global_scope_id');
 
-        $rows = DB::table($t['model_has_roles'].' as mhr')
-            ->join($t['roles'].' as r', 'r.id', '=', 'mhr.role_id')
+        $rows = DB::table($t['model_has_roles'] . ' as mhr')
+            ->join($t['roles'] . ' as r', 'r.id', '=', 'mhr.role_id')
             ->join('access_scopes as s', 's.id', '=', 'mhr.scope_id')
             ->leftJoin('organizations as o', 'o.id', '=', 's.organization_id')
             ->where('mhr.model_type', $user->getMorphClass())
             ->where('mhr.model_id', $user->getKey())
-            ->where(fn ($q) => $q->whereNull('mhr.expires_at')->orWhere('mhr.expires_at', '>', now()))
-            ->where(fn ($q) => $q->whereNull('s.organization_id')
-                ->orWhere(fn ($q) => $q->where('o.status', 'active')->whereNull('o.deleted_at')))
+            ->where(fn($q) => $q->whereNull('mhr.expires_at')->orWhere('mhr.expires_at', '>', now()))
+            ->where(fn($q) => $q->whereNull('s.organization_id')
+                ->orWhere(fn($q) => $q->where('o.status', 'active')->whereNull('o.deleted_at')))
+            // N-5: لا تُحسب أدوار المؤسسة لمن عُلّقت عضويته أو انتهت.
+            ->whereNotExists(fn($q) => $q->select(DB::raw(1))
+                ->from('organization_memberships as om')
+                ->whereColumn('om.organization_id', 's.organization_id')
+                ->whereColumn('om.user_id', 'mhr.model_id')
+                ->whereIn('om.status', OrganizationMembership::INACTIVE_STATUSES))
             ->get(['s.id', 'r.name']);
 
-        $rolesByScope = $rows->groupBy('id')->map(fn ($g) => $g->pluck('name')->values()->all());
-        $ids = array_values(array_unique([$globalId, ...$rolesByScope->keys()->map(fn ($id) => (int) $id)->all()]));
+        $rolesByScope = $rows->groupBy('id')->map(fn($g) => $g->pluck('name')->values()->all());
+        $ids = array_values(array_unique([$globalId, ...$rolesByScope->keys()->map(fn($id) => (int) $id)->all()]));
 
-        return AccessScope::query()->with('organization:id,uuid,name')->whereIn('id', $ids)->orderBy('id')->get()->map(fn (AccessScope $s) => [
+        return AccessScope::query()->with('organization:id,uuid,name')->whereIn('id', $ids)->orderBy('id')->get()->map(fn(AccessScope $s) => [
             'id' => $s->getKey(),
             'type' => $s->type,
             'country_id' => $s->country_id,

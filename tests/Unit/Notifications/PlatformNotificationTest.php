@@ -28,7 +28,7 @@ class PlatformNotificationTest extends TestCase
     public function test_laravel_queue_encrypts_platform_notification_payload(): void
     {
         // تجهيز جدول jobs مؤقت في الذاكرة لاختبار التخزين الفعلي في الطابور
-        if (! Schema::hasTable('jobs')) {
+        if (!Schema::hasTable('jobs')) {
             Schema::create('jobs', function ($table): void {
                 $table->id();
                 $table->string('queue')->index();
@@ -75,8 +75,7 @@ class PlatformNotificationTest extends TestCase
         $this->assertStringNotContainsString('Password Reset', $rawPayload);
 
         // 2. التحقق من أن الـ command مشفر فعلياً عبر فك تشفيره بنجاح
-        $decryptedJob = unserialize(Crypt::decryptString($decodedPayload['data']['command']));
-        $decryptedJob = unserialize($decryptedJob);
+        $decryptedJob = unserialize(Crypt::decrypt($decodedPayload['data']['command']));
         $this->assertInstanceOf(SendQueuedNotifications::class, $decryptedJob);
     }
 }

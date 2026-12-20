@@ -2951,6 +2951,167 @@
                 ]
             }
         },
+        "/v1/admin/system/status": {
+            "get": {
+                "tags": [
+                    "Admin - System"
+                ],
+                "summary": "حالة النظام بنظرة واحدة للمسؤولين",
+                "description": "Requires the dashboard.view permission. فحص قاعدة البيانات مع زمن الاستجابة، وفحص الكاش بدورة كاملة (كتابة ثم قراءة ثم حذف)، وعدد المهام المنتظرة في طوابير notifications وreports وdefault، وعدد المهام الفاشلة، مع نسخة التطبيق والبيئة والوقت. فشل أي فحص يظهر down والحالة العامة degraded والرد يبقى 200. لا يُعاد أي قدر حساس؛ الأخطاء تُسجَّل في الـ log فقط.",
+                "operationId": "adminSystemStatus",
+                "responses": {
+                    "200": {
+                        "description": "حالة النظام — ok أو degraded، والرد 200 في الحالتين",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "required": [
+                                                "status",
+                                                "checks",
+                                                "application"
+                                            ],
+                                            "properties": {
+                                                "status": {
+                                                    "type": "string",
+                                                    "example": "ok",
+                                                    "enum": [
+                                                        "ok",
+                                                        "degraded"
+                                                    ]
+                                                },
+                                                "checks": {
+                                                    "required": [
+                                                        "database",
+                                                        "cache",
+                                                        "queues",
+                                                        "failed_jobs"
+                                                    ],
+                                                    "properties": {
+                                                        "database": {
+                                                            "properties": {
+                                                                "status": {
+                                                                    "type": "string",
+                                                                    "example": "ok",
+                                                                    "enum": [
+                                                                        "ok",
+                                                                        "down"
+                                                                    ]
+                                                                },
+                                                                "latency_ms": {
+                                                                    "type": "integer",
+                                                                    "example": 3
+                                                                }
+                                                            },
+                                                            "type": "object"
+                                                        },
+                                                        "cache": {
+                                                            "properties": {
+                                                                "status": {
+                                                                    "type": "string",
+                                                                    "example": "ok",
+                                                                    "enum": [
+                                                                        "ok",
+                                                                        "down"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "type": "object"
+                                                        },
+                                                        "queues": {
+                                                            "properties": {
+                                                                "status": {
+                                                                    "type": "string",
+                                                                    "example": "ok",
+                                                                    "enum": [
+                                                                        "ok",
+                                                                        "down"
+                                                                    ]
+                                                                },
+                                                                "pending": {
+                                                                    "properties": {
+                                                                        "default": {
+                                                                            "type": "integer",
+                                                                            "example": 0
+                                                                        },
+                                                                        "notifications": {
+                                                                            "type": "integer",
+                                                                            "example": 2
+                                                                        },
+                                                                        "reports": {
+                                                                            "type": "integer",
+                                                                            "example": 0
+                                                                        }
+                                                                    },
+                                                                    "type": "object"
+                                                                }
+                                                            },
+                                                            "type": "object"
+                                                        },
+                                                        "failed_jobs": {
+                                                            "properties": {
+                                                                "status": {
+                                                                    "type": "string",
+                                                                    "example": "ok",
+                                                                    "enum": [
+                                                                        "ok",
+                                                                        "down"
+                                                                    ]
+                                                                },
+                                                                "count": {
+                                                                    "type": "integer",
+                                                                    "example": 0
+                                                                }
+                                                            },
+                                                            "type": "object"
+                                                        }
+                                                    },
+                                                    "type": "object"
+                                                },
+                                                "application": {
+                                                    "properties": {
+                                                        "version": {
+                                                            "type": "string",
+                                                            "example": "1.0.0"
+                                                        },
+                                                        "environment": {
+                                                            "type": "string",
+                                                            "example": "production"
+                                                        },
+                                                        "time": {
+                                                            "type": "string",
+                                                            "example": "2026-12-15T10:30:00+02:00"
+                                                        }
+                                                    },
+                                                    "type": "object"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated."
+                    },
+                    "403": {
+                        "description": "Missing dashboard.view permission."
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/v1/admin/translations": {
             "get": {
                 "tags": [
@@ -6534,6 +6695,10 @@
         {
             "name": "Admin - Success Stories",
             "description": "Admin - Success Stories"
+        },
+        {
+            "name": "Admin - System",
+            "description": "Admin - System"
         },
         {
             "name": "Admin - Users",

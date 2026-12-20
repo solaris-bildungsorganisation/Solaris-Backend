@@ -100,6 +100,7 @@ class ReportExportController extends Controller
     public function show(Request $request, ReportExport $export)
     {
         $this->ensureOwner($request, $export);
+        $this->ensureStillPermitted($request, $export);
 
         return new ReportExportResource($export);
     }
@@ -119,9 +120,11 @@ class ReportExportController extends Controller
     public function download(Request $request, ReportExport $export): BinaryFileResponse
     {
         $this->ensureOwner($request, $export);
+        $this->ensureStillPermitted($request, $export);
 
         abort_unless(
             $export->status === ReportExportStatus::Completed->value
+                && ! $export->expires_at?->isPast()
                 && $export->file_path
                 && Storage::disk('local')->exists($export->file_path),
             404
@@ -138,6 +141,12 @@ class ReportExportController extends Controller
     private function ensureOwner(Request $request, ReportExport $export): void
     {
         abort_unless($export->user_id === $request->user()->getKey(), 404);
+    }
+
+    /** N-7: الصلاحية المطلوبة لطلب التصدير يجب أن تبقى سارية عند عرضه أو تنزيله. */
+    private function ensureStillPermitted(Request $request, ReportExport $export): void
+    {
+        Gate::forUser($request->user())->authorize('create', [ReportExport::class, $export->report_key]);
     }
 
     private function logExport(Request $request, ReportExport $export, string $event, array $properties = []): void
