@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api\V1\Me;
 
 use App\Http\Controllers\Controller;
 use App\Models\AccessScope;
-use App\Models\Organization;
 use App\Models\User;
 use App\Services\Rbac\AccessResolver;
 use App\Services\Rbac\MfaGuard;
@@ -65,6 +64,10 @@ class ScopeController extends Controller
                 ),
             ),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
+            new OA\Response(response: 404, ref: '#/components/responses/NotFound'),
+            new OA\Response(response: 422, ref: '#/components/responses/ValidationError'),
+            new OA\Response(response: 429, ref: '#/components/responses/TooManyRequests'),
         ]
     )]
     public function index(Request $request): JsonResponse
@@ -144,6 +147,9 @@ class ScopeController extends Controller
             ),
             new OA\Response(response: 422, ref: '#/components/responses/ValidationError'),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
+            new OA\Response(response: 404, ref: '#/components/responses/NotFound'),
+            new OA\Response(response: 429, ref: '#/components/responses/TooManyRequests'),
         ]
     )]
     public function store(Request $request, AccessResolver $resolver, MfaGuard $mfa): JsonResponse
@@ -234,13 +240,12 @@ class ScopeController extends Controller
         $rolesByScope = $rows->groupBy('id')->map(fn ($g) => $g->pluck('name')->values()->all());
         $ids = array_values(array_unique([$globalId, ...$rolesByScope->keys()->map(fn ($id) => (int) $id)->all()]));
 
-        return AccessScope::query()->whereIn('id', $ids)->orderBy('id')->get()->map(fn (AccessScope $s) => [
+        return AccessScope::query()->with('organization:id,uuid,name')->whereIn('id', $ids)->orderBy('id')->get()->map(fn (AccessScope $s) => [
             'id' => $s->getKey(),
             'type' => $s->type,
             'country_id' => $s->country_id,
             'region_id' => $s->region_id,
-            'organization' => $s->organization_id ? Organization::query()->whereKey($s->organization_id)
-                ->first(['uuid', 'name'])?->only(['uuid', 'name']) : null,
+            'organization' => $s->organization?->only(['uuid', 'name']),
             'roles' => $rolesByScope[$s->getKey()] ?? [],
         ])->all();
     }

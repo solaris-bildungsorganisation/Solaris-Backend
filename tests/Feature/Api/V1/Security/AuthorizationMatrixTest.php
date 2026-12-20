@@ -132,6 +132,29 @@ class AuthorizationMatrixTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_roles_without_session_view_permission_are_denied_with_403(): void
+    {
+        $target = User::factory()->create();
+
+        foreach (self::matrixByRole() as $role => [, $cells]) {
+            $roleModel = Role::query()->where('name', $role)->firstOrFail();
+            $scope = $roleModel->allowsScope('global')
+                ? $this->globalScope()
+                : AccessScope::forOrganization($this->makeOrganization());
+            $user = $this->userWithRole($role, $scope);
+            $context = RbacCatalog::roles()[$role]['context'];
+
+            $response = $this->withToken($this->loginAs($user, $scope, $context))
+                ->getJson("/api/v1/admin/users/{$target->uuid}/sessions");
+
+            if ($cells['sessions.view_any'] === '-') {
+                $response->assertForbidden();
+            } else {
+                $response->assertOk();
+            }
+        }
+    }
+
     public function test_country_admin_sees_own_country_and_gets_404_outside(): void
     {
         $sy = $this->makeCountry('SY');

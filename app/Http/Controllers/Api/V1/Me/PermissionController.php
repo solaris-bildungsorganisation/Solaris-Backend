@@ -49,6 +49,10 @@ class PermissionController extends Controller
                 ),
             ),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
+            new OA\Response(response: 404, ref: '#/components/responses/NotFound'),
+            new OA\Response(response: 422, ref: '#/components/responses/ValidationError'),
+            new OA\Response(response: 429, ref: '#/components/responses/TooManyRequests'),
         ]
     )]
     public function __invoke(Request $request, MfaGuard $mfa): JsonResponse
