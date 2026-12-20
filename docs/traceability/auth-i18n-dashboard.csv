@@ -1,0 +1,21 @@
+﻿Requirement,Endpoints,TestFile,Status,Notes
+FR-AUTH-001,POST /api/v1/auth/register,tests/Feature/Api/V1/NewUserJourneyTest.php; tests/Feature/Api/V1/Auth/RegisterTest.php,جزئي,رحلة التسجيل مختبرة ضمن الاختبار الشامل؛ RegisterTest يحتوي test_example فقط
+FR-AUTH-002,POST /api/v1/auth/register,tests/Feature/Api/V1/NewUserJourneyTest.php; tests/Feature/Api/V1/Auth/RegisterTest.php,جزئي,لا يوجد اختبار مستقل فعلي لهذا السيناريو في RegisterTest
+FR-AUTH-003,POST /api/v1/auth/register,tests/Feature/Api/V1/NewUserJourneyTest.php; tests/Feature/Api/V1/Auth/RegisterTest.php,جزئي,يلزم عدم اعتبار وجود ملف الاختبار دليلاً على اختبار إنشاء الدور
+FR-AUTH-004,POST /api/v1/auth/register,tests/Feature/Api/V1/NewUserJourneyTest.php; tests/Feature/Api/V1/Auth/RegisterTest.php,جزئي,لا يوجد دليل اختبار مستقل كافٍ لهذا السيناريو
+FR-AUTH-008,POST /api/v1/auth/register,tests/Feature/Api/V1/Auth/RegisterTest.php,جزئي,ملف الاختبار يحتوي test_example فقط
+FR-AUTH-009,POST /api/v1/auth/login,tests/Feature/Api/V1/NewUserJourneyTest.php; tests/Feature/Api/V1/Auth/LoginTest.php,جزئي,رحلة المستخدم تختبر الدخول؛ LoginTest يختبر إشعارات الدخول أساساً
+FR-AUTH-010,"POST /api/v1/auth/password/forgot; POST /api/v1/auth/password/reset",tests/Feature/Api/V1/Auth/PasswordResetTest.php,جزئي,اختبارات الاستعادة موجودة؛ توجد مشكلة R05-04 في اختبار تجاوز حدود المحاولات
+FR-AUTH-011,لا يوجد Endpoint لتفعيل الحساب,tests/Feature/Api/V1/Auth/VerificationTest.php,مؤجل,آلية التفعيل غير موجودة ولا يُنشأ رمز تفعيل عند التسجيل وفق توجيه قائد الفريق
+FR-AUTH-027,"POST /api/v1/auth/password/reset",tests/Feature/Api/V1/Auth/PasswordResetTest.php,جزئي,توجد اختبارات لسياسة إعادة استخدام كلمات المرور؛ لا يعني ذلك اكتمال جميع جوانب المتطلب
+FR-I18N-001,"GET /api/v1/meta/languages; GET /api/v1/meta/translations/{lang}",tests/Feature/Api/V1/Admin/I18nTest.php,جزئي,اختبارات الإدارة موجودة؛ لا يوجد Seeder للترجمات الأساسية
+FR-I18N-002,"GET /api/v1/meta/translations/{lang}",tests/Feature/Api/V1/Admin/I18nTest.php,جزئي,فُحصت ملفات lang فقط؛ لا توجد ملفات ترجمة محتوى أخرى ضمن المجلدات المفحوصة
+FR-I18N-003,"GET /api/v1/meta/translations/{lang}; POST /api/v1/me/languages",tests/Feature/Api/V1/NewUserJourneyTest.php; tests/Feature/Api/V1/Me/LanguageTest.php,جزئي,رحلة المستخدم تختبر تغيير لغة الواجهة؛ LanguageTest يحتوي test_example فقط
+FR-I18N-004,"GET /api/v1/me/languages; POST /api/v1/me/languages; PATCH /api/v1/me/languages/{userLanguage}",tests/Feature/Api/V1/Me/LanguageTest.php,جزئي,ملف LanguageTest لا يحتوي اختبارات وظيفية فعلية
+FR-I18N-005,"GET /api/v1/me/languages; POST /api/v1/me/languages; PATCH /api/v1/me/languages/{userLanguage}",tests/Feature/Api/V1/Me/LanguageTest.php,جزئي,لا يوجد دليل اختبار مباشر كافٍ لهذا الجزء
+FR-I18N-006,"GET /api/v1/meta/languages; GET /api/v1/meta/translations/{lang}",tests/Feature/Api/V1/Admin/I18nTest.php,جزئي,اختبارات إدارة اللغات والترجمات موجودة؛ تغطية المتطلب كاملة غير مثبتة
+FR-I18N-007,"GET /api/v1/admin/languages; POST /api/v1/admin/languages; PATCH /api/v1/admin/languages/{language}",tests/Feature/Api/V1/Admin/I18nTest.php,جزئي,توجد اختبارات لإدارة اللغات؛ لا يوجد Seeder للبيانات الأساسية
+FR-I18N-008,"GET /api/v1/admin/translations; PUT /api/v1/admin/translations/{translation}",tests/Feature/Api/V1/Admin/I18nTest.php,جزئي,توجد اختبارات حفظ الترجمات وقراءتها؛ ملفات lang المفحوصة محدودة
+FR-I18N-009,ملفات lang/ar/dashboard.php وlang/en/dashboard.php وlang/de/dashboard.php,لا يوجد اختبار RTL مستقل مثبت,جزئي,ملفات Dashboard متطابقة المفاتيح؛ لا يوجد دليل اختبار RTL شامل
+FR-ADMIN-001,GET /api/v1/admin/dashboard,tests/Feature/Api/V1/Admin/DashboardTest.php; tests/Feature/Api/V1/NewUserJourneyTest.php,منجز,DashboardTest اجتاز 8 اختبارات و61 assertion؛ رحلة المستخدم فتحت اللوحة
+FR-ORG-004,GET /api/v1/organizations/{organization}/stats,tests/Feature/Api/V1/Admin/DashboardTest.php,منجز,يتضمن اختبار عزل إحصائيات المنظمة واختبارات رفض الوصول؛ DashboardTest اجتاز 8 اختبارات و61 assertion

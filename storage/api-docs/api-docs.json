@@ -356,15 +356,111 @@
                 ],
                 "summary": "لوحة متابعة المسؤول ضمن نطاق صلاحياته",
                 "operationId": "adminDashboard",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    }
+                ],
                 "responses": {
                     "200": {
-                        "description": "إحصائيات لوحة المتابعة"
+                        "description": "إحصائيات لوحة المتابعة",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "required": [
+                                                "cards",
+                                                "generated_at"
+                                            ],
+                                            "properties": {
+                                                "cards": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "required": [
+                                                            "key",
+                                                            "value",
+                                                            "label"
+                                                        ],
+                                                        "properties": {
+                                                            "key": {
+                                                                "type": "string",
+                                                                "example": "registrations_last_30_days"
+                                                            },
+                                                            "value": {
+                                                                "description": "قيمة البطاقة (عدد صحيح أو مصفوفة تجميعية)",
+                                                                "example": 12
+                                                            },
+                                                            "label": {
+                                                                "type": "string",
+                                                                "example": "التسجيلات خلال آخر 30 يوماً"
+                                                            }
+                                                        },
+                                                        "type": "object"
+                                                    }
+                                                },
+                                                "generated_at": {
+                                                    "type": "string",
+                                                    "format": "date-time",
+                                                    "example": "2026-12-16T12:00:00+00:00"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                },
+                                "example": {
+                                    "data": {
+                                        "cards": [
+                                            {
+                                                "key": "users_by_status",
+                                                "value": {
+                                                    "active": 15,
+                                                    "suspended": 2
+                                                },
+                                                "label": "المستخدمون حسب الحالة"
+                                            },
+                                            {
+                                                "key": "registrations_last_30_days",
+                                                "value": 8,
+                                                "label": "التسجيلات خلال آخر 30 يوماً"
+                                            },
+                                            {
+                                                "key": "active_organizations",
+                                                "value": 3,
+                                                "label": "المؤسسات النشطة"
+                                            },
+                                            {
+                                                "key": "pending_account_type_requests",
+                                                "value": 1,
+                                                "label": "طلبات نوع الحساب المعلقة"
+                                            },
+                                            {
+                                                "key": "pending_region_change_requests",
+                                                "value": 0,
+                                                "label": "طلبات تغيير المنطقة المعلقة"
+                                            },
+                                            {
+                                                "key": "registrations_last_7_days",
+                                                "value": 2,
+                                                "label": "التسجيلات خلال آخر 7 أيام"
+                                            }
+                                        ],
+                                        "generated_at": "2026-12-16T12:00:00+00:00"
+                                    }
+                                }
+                            }
+                        }
                     },
                     "401": {
-                        "description": "التوكن مفقود أو غير صالح"
+                        "$ref": "#/components/responses/Unauthorized"
                     },
                     "403": {
-                        "description": "لا يملك المستخدم صلاحية dashboard.view"
+                        "$ref": "#/components/responses/Forbidden"
                     }
                 },
                 "security": [
@@ -3176,6 +3272,11 @@
                 ],
                 "summary": "تسجيل الدخول وإصدار Sanctum token",
                 "operationId": "6e8347b05c722875c14017197c9085d9",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    }
+                ],
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -3198,19 +3299,120 @@
                                     }
                                 },
                                 "type": "object"
+                            },
+                            "examples": {
+                                "arabic": {
+                                    "summary": "تسجيل الدخول (عربي)",
+                                    "value": {
+                                        "identifier": "user@example.com",
+                                        "password": "secret123"
+                                    }
+                                },
+                                "english": {
+                                    "summary": "Login request (English)",
+                                    "value": {
+                                        "identifier": "user@example.com",
+                                        "password": "secret123"
+                                    }
+                                }
                             }
                         }
                     }
                 },
                 "responses": {
                     "200": {
-                        "description": "نجاح. شكلان للاستجابة: (1) بدون 2FA: access_token مباشرة. (2) مع 2FA مفعّل (K2): two_factor_required + challenge_token (صالح 5 دقائق) بدل التوكن — أكمِل عبر POST /v1/auth/2fa/challenge.",
+                        "description": "نجاح تسجيل الدخول، إما بإصدار التوكن مباشرة أو بإرجاع تحدي المصادقة الثنائية.",
                         "content": {
                             "application/json": {
-                                "schema": {},
+                                "schema": {
+                                    "oneOf": [
+                                        {
+                                            "required": [
+                                                "message",
+                                                "token_type",
+                                                "access_token",
+                                                "data"
+                                            ],
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "example": ".تم تسجيل الدخول بنجاح"
+                                                },
+                                                "token_type": {
+                                                    "type": "string",
+                                                    "example": "Bearer"
+                                                },
+                                                "access_token": {
+                                                    "type": "string",
+                                                    "example": "1|abc..."
+                                                },
+                                                "data": {
+                                                    "properties": {
+                                                        "uuid": {
+                                                            "type": "string",
+                                                            "example": "9b1c..."
+                                                        },
+                                                        "first_name": {
+                                                            "type": "string",
+                                                            "example": "Ahmad"
+                                                        },
+                                                        "last_name": {
+                                                            "type": "string",
+                                                            "example": "Ali"
+                                                        },
+                                                        "display_name": {
+                                                            "type": "string",
+                                                            "example": "Ahmad Ali",
+                                                            "nullable": true
+                                                        },
+                                                        "email": {
+                                                            "type": "string",
+                                                            "example": "user@example.com",
+                                                            "nullable": true
+                                                        },
+                                                        "phone": {
+                                                            "type": "string",
+                                                            "example": null,
+                                                            "nullable": true
+                                                        }
+                                                    },
+                                                    "type": "object"
+                                                }
+                                            },
+                                            "type": "object"
+                                        },
+                                        {
+                                            "required": [
+                                                "message",
+                                                "two_factor_required",
+                                                "challenge_token",
+                                                "expires_in"
+                                            ],
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "example": "أدخل رمز التحقق الثنائي لإكمال تسجيل الدخول."
+                                                },
+                                                "two_factor_required": {
+                                                    "type": "boolean",
+                                                    "example": true
+                                                },
+                                                "challenge_token": {
+                                                    "type": "string",
+                                                    "example": "kQ3x..."
+                                                },
+                                                "expires_in": {
+                                                    "type": "integer",
+                                                    "example": 300
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    ]
+                                },
                                 "examples": {
                                     "token": {
-                                        "summary": "بدون 2FA",
+                                        "summary": "تسجيل دخول دون 2FA",
                                         "value": {
                                             "message": ".تم تسجيل الدخول بنجاح",
                                             "token_type": "Bearer",
@@ -3226,11 +3428,11 @@
                                         }
                                     },
                                     "two_factor": {
-                                        "summary": "2FA مفعّل",
+                                        "summary": "تسجيل دخول مع 2FA",
                                         "value": {
                                             "message": "أدخل رمز التحقق الثنائي لإكمال تسجيل الدخول.",
                                             "two_factor_required": true,
-                                            "challenge_token": "kQ3x...(64 حرفًا)",
+                                            "challenge_token": "kQ3x...",
                                             "expires_in": 300
                                         }
                                     }
@@ -3239,16 +3441,36 @@
                         }
                     },
                     "401": {
-                        "description": "بيانات الدخول غير صحيحة — رد موحّد (نفس الرسالة) لحساب غير موجود أو كلمة مرور خاطئة أو حساب مقفل مؤقتًا بعد 5 محاولات فاشلة (كلمة مرور أو رمز 2FA)؛ أثناء القفل يُرفض الدخول حتى بكلمة مرور صحيحة (R04-06)"
+                        "description": "بيانات الدخول غير صحيحة",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                },
+                                "example": {
+                                    "message": "بيانات الدخول غير صحيحة."
+                                }
+                            }
+                        }
                     },
                     "403": {
-                        "description": "الحساب غير نشط — يُعاد فقط بعد التحقق من صحة كلمة المرور (R04-06)"
-                    },
-                    "429": {
-                        "description": "محاولات كثيرة (rate limit)"
+                        "description": "الحساب غير نشط",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                },
+                                "example": {
+                                    "message": "الحساب غير مفعل أو غير متاح لتسجيل الدخول."
+                                }
+                            }
+                        }
                     },
                     "422": {
-                        "description": "فشل التحقق من المدخلات"
+                        "$ref": "#/components/responses/ValidationError"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
                     }
                 }
             }
@@ -3260,12 +3482,55 @@
                 ],
                 "summary": "إلغاء التوكن الحالي وتسجيل الخروج",
                 "operationId": "e32ffcabd8c7c4d859debc78ba0bae87",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    }
+                ],
                 "responses": {
                     "200": {
-                        "description": "تم إلغاء التوكن"
+                        "description": "تم تسجيل الخروج وإلغاء الرمز الحالي",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "تم تسجيل الخروج وإلغاء الرمز الحالي."
+                                        }
+                                    },
+                                    "type": "object"
+                                },
+                                "example": {
+                                    "message": "تم تسجيل الخروج وإلغاء الرمز الحالي."
+                                }
+                            }
+                        }
                     },
                     "401": {
-                        "description": "التوكن مفقود أو غير صالح"
+                        "description": "التوكن مفقود أو غير صالح",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "أرسل Bearer token صالحًا لتسجيل الخروج."
+                                        }
+                                    },
+                                    "type": "object"
+                                },
+                                "example": {
+                                    "message": "أرسل Bearer token صالحًا لتسجيل الخروج."
+                                }
+                            }
+                        }
                     }
                 },
                 "security": [
@@ -3273,6 +3538,216 @@
                         "bearerAuth": []
                     }
                 ]
+            }
+        },
+        "/v1/auth/password/forgot": {
+            "post": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "طلب استعادة كلمة المرور وإرسال رمز التحقق",
+                "operationId": "151f97e45cbf61e57a575d9242b57fa9",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "identifier"
+                                ],
+                                "properties": {
+                                    "identifier": {
+                                        "description": "البريد الإلكتروني أو رقم الهاتف",
+                                        "type": "string",
+                                        "example": "user@example.com"
+                                    }
+                                },
+                                "type": "object"
+                            },
+                            "examples": {
+                                "arabic": {
+                                    "summary": "طلب استعادة كلمة المرور (عربي)",
+                                    "value": {
+                                        "identifier": "user@example.com"
+                                    }
+                                },
+                                "english": {
+                                    "summary": "Forgot password request (English)",
+                                    "value": {
+                                        "identifier": "user@example.com"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "202": {
+                        "description": "إذا كانت البيانات صحيحة، سيتم إرسال رمز استعادة كلمة المرور.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "إذا كانت البيانات صحيحة، سيتم إرسال رمز استعادة كلمة المرور."
+                                        }
+                                    },
+                                    "type": "object"
+                                },
+                                "example": {
+                                    "message": "إذا كانت البيانات صحيحة، سيتم إرسال رمز استعادة كلمة المرور."
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    }
+                }
+            }
+        },
+        "/v1/auth/password/reset": {
+            "post": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "إتمام إعادة تعيين كلمة المرور باستخدام الرمز",
+                "operationId": "ab644fab7860916ef419b9028d311912",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "identifier",
+                                    "code",
+                                    "password",
+                                    "password_confirmation"
+                                ],
+                                "properties": {
+                                    "identifier": {
+                                        "type": "string",
+                                        "example": "user@example.com"
+                                    },
+                                    "code": {
+                                        "type": "string",
+                                        "example": "123456"
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "format": "password",
+                                        "example": "NewStrongPassword123!"
+                                    },
+                                    "password_confirmation": {
+                                        "type": "string",
+                                        "format": "password",
+                                        "example": "NewStrongPassword123!"
+                                    }
+                                },
+                                "type": "object"
+                            },
+                            "examples": {
+                                "arabic": {
+                                    "summary": "إعادة تعيين كلمة المرور (عربي)",
+                                    "value": {
+                                        "identifier": "user@example.com",
+                                        "code": "123456",
+                                        "password": "NewStrongPassword123!",
+                                        "password_confirmation": "NewStrongPassword123!"
+                                    }
+                                },
+                                "english": {
+                                    "summary": "Reset password request (English)",
+                                    "value": {
+                                        "identifier": "user@example.com",
+                                        "code": "123456",
+                                        "password": "NewStrongPassword123!",
+                                        "password_confirmation": "NewStrongPassword123!"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "تمت إعادة تعيين كلمة المرور بنجاح.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "تمت إعادة تعيين كلمة المرور بنجاح."
+                                        }
+                                    },
+                                    "type": "object"
+                                },
+                                "example": {
+                                    "message": "تمت إعادة تعيين كلمة المرور بنجاح."
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "فشل التحقق من البيانات أو تعذر إعادة تعيين كلمة المرور.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "oneOf": [
+                                        {
+                                            "$ref": "#/components/schemas/ValidationError"
+                                        },
+                                        {
+                                            "required": [
+                                                "message"
+                                            ],
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "example": "تعذر إعادة تعيين كلمة المرور بالبيانات المقدمة."
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    ]
+                                },
+                                "examples": {
+                                    "validation_error": {
+                                        "summary": "بيانات غير صالحة",
+                                        "value": {
+                                            "message": "The given data was invalid.",
+                                            "errors": {
+                                                "password": [
+                                                    "The password confirmation does not match."
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "reset_failed": {
+                                        "summary": "تعذر إعادة تعيين كلمة المرور",
+                                        "value": {
+                                            "message": "تعذر إعادة تعيين كلمة المرور بالبيانات المقدمة."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    }
+                }
             }
         },
         "/v1/auth/register": {
@@ -3283,6 +3758,11 @@
                 "summary": "إنشاء حساب جديد",
                 "description": "Handle the incoming request.",
                 "operationId": "f89ab79dd86bdbaf53e6d140894d8298",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    }
+                ],
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -3339,16 +3819,116 @@
                                     }
                                 },
                                 "type": "object"
+                            },
+                            "examples": {
+                                "arabic": {
+                                    "summary": "طلب التسجيل (عربي)",
+                                    "value": {
+                                        "first_name": "أحمد",
+                                        "last_name": "محمد",
+                                        "email": "user@example.com",
+                                        "password": "StrongPassword123!",
+                                        "password_confirmation": "StrongPassword123!"
+                                    }
+                                },
+                                "english": {
+                                    "summary": "Registration request (English)",
+                                    "value": {
+                                        "first_name": "Ahmed",
+                                        "last_name": "Mohamed",
+                                        "email": "user@example.com",
+                                        "password": "StrongPassword123!",
+                                        "password_confirmation": "StrongPassword123!"
+                                    }
+                                }
                             }
                         }
                     }
                 },
                 "responses": {
                     "201": {
-                        "description": "تم إنشاء الحساب"
+                        "description": "تم إنشاء الحساب بنجاح",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "تم إنشاء الحساب وإرسال نوع الحساب للمراجعة."
+                                        },
+                                        "data": {
+                                            "properties": {
+                                                "uuid": {
+                                                    "type": "string",
+                                                    "example": "9b1c..."
+                                                },
+                                                "first_name": {
+                                                    "type": "string",
+                                                    "example": "أحمد"
+                                                },
+                                                "last_name": {
+                                                    "type": "string",
+                                                    "example": "محمد"
+                                                },
+                                                "display_name": {
+                                                    "type": "string",
+                                                    "example": "Ahmed M",
+                                                    "nullable": true
+                                                },
+                                                "email": {
+                                                    "type": "string",
+                                                    "example": "user@example.com",
+                                                    "nullable": true
+                                                },
+                                                "phone": {
+                                                    "type": "string",
+                                                    "example": null,
+                                                    "nullable": true
+                                                },
+                                                "account_status": {
+                                                    "type": "string",
+                                                    "example": "pending_verification"
+                                                },
+                                                "account_type": {
+                                                    "type": "string",
+                                                    "example": "academic_student"
+                                                },
+                                                "account_type_status": {
+                                                    "type": "string",
+                                                    "example": "under_review"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                },
+                                "example": {
+                                    "message": "تم إنشاء الحساب وإرسال نوع الحساب للمراجعة.",
+                                    "data": {
+                                        "uuid": "9b1c-3d4e-...",
+                                        "first_name": "أحمد",
+                                        "last_name": "محمد",
+                                        "display_name": null,
+                                        "email": "user@example.com",
+                                        "phone": null,
+                                        "account_status": "pending_verification",
+                                        "account_type": "academic_student",
+                                        "account_type_status": "under_review"
+                                    }
+                                }
+                            }
+                        }
                     },
                     "422": {
-                        "description": "فشل التحقق من المدخلات أو البريد/الهاتف مستخدم مسبقًا"
+                        "$ref": "#/components/responses/ValidationError"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
                     }
                 }
             }
@@ -3361,6 +3941,11 @@
                 "summary": "إكمال الدخول: challenge_token + رمز التطبيق أو رمز استرداد → التوكن والجلسة",
                 "description": "challenge_token يأتي من POST /v1/auth/login عندما تكون الاستجابة two_factor_required = true. صالح 5 دقائق، يُستخدم مرة واحدة، ويبطل بعد 5 رموز خاطئة. الرموز الخاطئة تُحسب ضمن قفل الحساب (5 محاولات → 15 دقيقة). الجلسة الجديدة تُعدّ متحقَّقًا منها (step-up) لمدة 15 دقيقة. محدود بـ 5 طلبات في الدقيقة.",
                 "operationId": "e462f9b60594b5699165ad16582cf2b9",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    }
+                ],
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -3375,12 +3960,12 @@
                                         "example": "kQ3x..."
                                     },
                                     "code": {
-                                        "description": "رمز التطبيق (6 أرقام) — مطلوب إن لم يُرسل recovery_code",
+                                        "description": "رمز التطبيق (6 أرقام)",
                                         "type": "string",
                                         "example": "123456"
                                     },
                                     "recovery_code": {
-                                        "description": "رمز استرداد (يُستهلك) — بديل عن code",
+                                        "description": "رمز استرداد",
                                         "type": "string",
                                         "example": "a1b2c-3d4e5"
                                     },
@@ -3396,16 +3981,100 @@
                                     }
                                 },
                                 "type": "object"
+                            },
+                            "examples": {
+                                "arabic": {
+                                    "summary": "تحدي المصادقة الثنائية (عربي)",
+                                    "value": {
+                                        "challenge_token": "kQ3x...",
+                                        "code": "123456"
+                                    }
+                                },
+                                "english": {
+                                    "summary": "2FA challenge request (English)",
+                                    "value": {
+                                        "challenge_token": "kQ3x...",
+                                        "code": "123456"
+                                    }
+                                }
                             }
                         }
                     }
                 },
                 "responses": {
                     "200": {
-                        "description": "تم تسجيل الدخول — نفس شكل استجابة /auth/login بدون 2FA",
+                        "description": "تم تسجيل الدخول وإصدار التوكن والجلسة بعد نجاح المصادقة الثنائية.",
                         "content": {
                             "application/json": {
-                                "schema": {},
+                                "schema": {
+                                    "required": [
+                                        "message",
+                                        "token_type",
+                                        "access_token",
+                                        "data",
+                                        "two_factor"
+                                    ],
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": ".تم تسجيل الدخول بنجاح"
+                                        },
+                                        "token_type": {
+                                            "type": "string",
+                                            "example": "Bearer"
+                                        },
+                                        "access_token": {
+                                            "type": "string",
+                                            "example": "12|xyz..."
+                                        },
+                                        "data": {
+                                            "properties": {
+                                                "uuid": {
+                                                    "type": "string",
+                                                    "example": "9b1c..."
+                                                },
+                                                "first_name": {
+                                                    "type": "string",
+                                                    "example": "Ahmad"
+                                                },
+                                                "last_name": {
+                                                    "type": "string",
+                                                    "example": "Ali"
+                                                },
+                                                "display_name": {
+                                                    "type": "string",
+                                                    "example": "Ahmad Ali",
+                                                    "nullable": true
+                                                },
+                                                "email": {
+                                                    "type": "string",
+                                                    "example": "user@example.com",
+                                                    "nullable": true
+                                                },
+                                                "phone": {
+                                                    "type": "string",
+                                                    "example": null,
+                                                    "nullable": true
+                                                }
+                                            },
+                                            "type": "object"
+                                        },
+                                        "two_factor": {
+                                            "properties": {
+                                                "method": {
+                                                    "type": "string",
+                                                    "example": "totp"
+                                                },
+                                                "recovery_codes_remaining": {
+                                                    "type": "integer",
+                                                    "example": 8
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                },
                                 "example": {
                                     "message": ".تم تسجيل الدخول بنجاح",
                                     "token_type": "Bearer",
@@ -3427,31 +4096,137 @@
                         }
                     },
                     "401": {
-                        "description": "code = invalid_code (رمز خاطئ، يمكن المحاولة مجددًا) أو challenge_invalid (تحدٍّ منتهٍ/مستخدم/أُبطل — سجّل الدخول من جديد)",
+                        "description": "رمز التحقق غير صحيح أو التحدي غير صالح أو مستخدم مسبقًا.",
                         "content": {
                             "application/json": {
-                                "schema": {},
-                                "example": {
-                                    "message": "رمز التحقق غير صحيح أو مستخدم مسبقًا.",
-                                    "code": "invalid_code"
+                                "schema": {
+                                    "required": [
+                                        "message",
+                                        "code"
+                                    ],
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "رمز التحقق غير صحيح أو مستخدم مسبقًا."
+                                        },
+                                        "code": {
+                                            "type": "string",
+                                            "enum": [
+                                                "invalid_code",
+                                                "challenge_invalid"
+                                            ]
+                                        }
+                                    },
+                                    "type": "object"
+                                },
+                                "examples": {
+                                    "invalid_code": {
+                                        "summary": "رمز تحقق غير صحيح",
+                                        "value": {
+                                            "message": "رمز التحقق غير صحيح أو مستخدم مسبقًا.",
+                                            "code": "invalid_code"
+                                        }
+                                    },
+                                    "challenge_invalid": {
+                                        "summary": "تحدٍ غير صالح",
+                                        "value": {
+                                            "message": "رمز التحقق غير صحيح أو مستخدم مسبقًا.",
+                                            "code": "challenge_invalid"
+                                        }
+                                    }
                                 }
                             }
                         }
                     },
                     "403": {
-                        "description": "code = account_unavailable — الحساب غير نشط"
+                        "description": "الحساب غير نشط أو غير متاح.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "required": [
+                                        "message",
+                                        "code"
+                                    ],
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "الحساب غير نشط أو غير متاح."
+                                        },
+                                        "code": {
+                                            "type": "string",
+                                            "example": "account_unavailable"
+                                        }
+                                    },
+                                    "type": "object"
+                                },
+                                "example": {
+                                    "message": "الحساب غير نشط أو غير متاح.",
+                                    "code": "account_unavailable"
+                                }
+                            }
+                        }
                     },
                     "422": {
-                        "description": "فشل التحقق من المدخلات"
+                        "$ref": "#/components/responses/ValidationError"
                     },
                     "423": {
-                        "description": "code = account_locked — الحساب مقفل مؤقتًا"
-                    },
-                    "429": {
-                        "description": "محاولات كثيرة"
+                        "description": "الحساب مقفل مؤقتًا.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "required": [
+                                        "message",
+                                        "code"
+                                    ],
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "الحساب مقفل مؤقتًا بسبب كثرة المحاولات الفاشلة."
+                                        },
+                                        "code": {
+                                            "type": "string",
+                                            "example": "account_locked"
+                                        }
+                                    },
+                                    "type": "object"
+                                },
+                                "example": {
+                                    "message": "الحساب مقفل مؤقتًا بسبب كثرة المحاولات الفاشلة.",
+                                    "code": "account_locked"
+                                }
+                            }
+                        }
                     },
                     "409": {
-                        "description": "code = challenge_in_progress — نفس التحدّي أو تحدٍّ آخر لنفس الحساب قيد المعالجة في طلب متزامن؛ لا يُحسب محاولة فاشلة (R04-08)"
+                        "description": "التحدي قيد المعالجة حاليًا.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "required": [
+                                        "message",
+                                        "code"
+                                    ],
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "هذا التحدي قيد المعالجة حالياً."
+                                        },
+                                        "code": {
+                                            "type": "string",
+                                            "example": "challenge_in_progress"
+                                        }
+                                    },
+                                    "type": "object"
+                                },
+                                "example": {
+                                    "message": "هذا التحدي قيد المعالجة حالياً.",
+                                    "code": "challenge_in_progress"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
                     }
                 }
             }
@@ -5808,16 +6583,100 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "إحصائيات المؤسسة"
+                        "description": "إحصائيات المؤسسة",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "required": [
+                                                "cards",
+                                                "generated_at"
+                                            ],
+                                            "properties": {
+                                                "cards": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "required": [
+                                                            "key",
+                                                            "value",
+                                                            "label"
+                                                        ],
+                                                        "properties": {
+                                                            "key": {
+                                                                "type": "string",
+                                                                "example": "members_joined_last_30_days"
+                                                            },
+                                                            "value": {
+                                                                "description": "قيمة الإحصائية أو مصفوفة التجميعات",
+                                                                "example": 12
+                                                            },
+                                                            "label": {
+                                                                "type": "string",
+                                                                "example": "الأعضاء المنضمون خلال آخر 30 يوماً"
+                                                            }
+                                                        },
+                                                        "type": "object"
+                                                    }
+                                                },
+                                                "generated_at": {
+                                                    "type": "string",
+                                                    "format": "date-time",
+                                                    "example": "2026-12-16T12:00:00+00:00"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                },
+                                "example": {
+                                    "data": {
+                                        "cards": [
+                                            {
+                                                "key": "members_by_type",
+                                                "value": {
+                                                    "admin": 2,
+                                                    "learner": 45
+                                                },
+                                                "label": "أعضاء حسب النوع"
+                                            },
+                                            {
+                                                "key": "members_by_status",
+                                                "value": {
+                                                    "active": 45,
+                                                    "suspended": 2
+                                                },
+                                                "label": "أعضاء حسب الحالة"
+                                            },
+                                            {
+                                                "key": "members_joined_last_30_days",
+                                                "value": 12,
+                                                "label": "الأعضاء المنضمون خلال آخر 30 يوماً"
+                                            },
+                                            {
+                                                "key": "pending_invitations",
+                                                "value": 3,
+                                                "label": "الدعوات المعلقة"
+                                            }
+                                        ],
+                                        "generated_at": "2026-12-16T12:00:00+00:00"
+                                    }
+                                }
+                            }
+                        }
                     },
                     "401": {
-                        "description": "التوكن مفقود أو غير صالح"
+                        "$ref": "#/components/responses/Unauthorized"
                     },
                     "403": {
-                        "description": "لا يملك المستخدم صلاحية organization_reports.view"
+                        "$ref": "#/components/responses/Forbidden"
                     },
                     "404": {
-                        "description": "المؤسسة خارج نطاق المستخدم أو غير موجودة"
+                        "$ref": "#/components/responses/NotFound"
                     }
                 },
                 "security": [
@@ -6027,7 +6886,7 @@
             }
         },
         "securitySchemes": {
-            "sanctum": {
+            "bearerAuth": {
                 "type": "http",
                 "bearerFormat": "Sanctum Personal Access Token",
                 "scheme": "bearer"

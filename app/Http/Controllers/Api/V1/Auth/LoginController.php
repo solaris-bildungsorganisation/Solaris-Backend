@@ -22,53 +22,139 @@ class LoginController extends Controller
         path: '/v1/auth/login',
         tags: ['Auth'],
         summary: 'تسجيل الدخول وإصدار Sanctum token',
+        parameters: [
+            new OA\Parameter(ref: '#/components/parameters/AcceptLanguage'),
+        ],
         requestBody: new OA\RequestBody(
             required: true,
-            content: [
-                new OA\MediaType(
-                    mediaType: 'application/json',
-                    schema: new OA\Schema(
-                        type: 'object',
-                        required: ['identifier', 'password'],
-                        properties: [
-                            new OA\Property(
-                                property: 'identifier',
-                                type: 'string',
-                                description: 'البريد الإلكتروني أو رقم الهاتف',
-                                example: 'user@example.com'
-                            ),
-                            new OA\Property(
-                                property: 'password',
-                                type: 'string',
-                                format: 'password',
-                                example: 'secret123'
-                            ),
+            content: new OA\JsonContent(
+                required: ['identifier', 'password'],
+                properties: [
+                    new OA\Property(
+                        property: 'identifier',
+                        type: 'string',
+                        description: 'البريد الإلكتروني أو رقم الهاتف',
+                        example: 'user@example.com'
+                    ),
+                    new OA\Property(
+                        property: 'password',
+                        type: 'string',
+                        format: 'password',
+                        example: 'secret123'
+                    ),
+                ],
+                examples: [
+                    'arabic' => new OA\Examples(
+                        example: 'arabic',
+                        summary: 'تسجيل الدخول (عربي)',
+                        value: [
+                            'identifier' => 'user@example.com',
+                            'password' => 'secret123',
                         ]
-                    )
-                ),
-            ]
+                    ),
+                    'english' => new OA\Examples(
+                        example: 'english',
+                        summary: 'Login request (English)',
+                        value: [
+                            'identifier' => 'user@example.com',
+                            'password' => 'secret123',
+                        ]
+                    ),
+                ]
+            )
         ),
         responses: [
             new OA\Response(
                 response: 200,
-                description: 'نجاح. شكلان للاستجابة: (1) بدون 2FA: access_token مباشرة. (2) مع 2FA مفعّل (K2): two_factor_required + challenge_token (صالح 5 دقائق) بدل التوكن — أكمِل عبر POST /v1/auth/2fa/challenge.',
-                content: new OA\JsonContent(examples: [
-                    new OA\Examples(example: 'token', summary: 'بدون 2FA', value: [
-                        'message' => '.تم تسجيل الدخول بنجاح', 'token_type' => 'Bearer', 'access_token' => '1|abc...',
-                        'data' => ['uuid' => '9b1c...', 'first_name' => 'Ahmad', 'last_name' => 'Ali', 'display_name' => 'Ahmad Ali', 'email' => 'user@example.com', 'phone' => null],
-                    ]),
-                    new OA\Examples(example: 'two_factor', summary: '2FA مفعّل', value: [
-                        'message' => 'أدخل رمز التحقق الثنائي لإكمال تسجيل الدخول.',
-                        'two_factor_required' => true,
-                        'challenge_token' => 'kQ3x...(64 حرفًا)',
-                        'expires_in' => 300,
-                    ]),
-                ]),
+                description: 'نجاح تسجيل الدخول، إما بإصدار التوكن مباشرة أو بإرجاع تحدي المصادقة الثنائية.',
+                content: new OA\JsonContent(
+                    oneOf: [
+                        new OA\Schema(
+                            type: 'object',
+                            required: ['message', 'token_type', 'access_token', 'data'],
+                            properties: [
+                                new OA\Property(property: 'message', type: 'string', example: '.تم تسجيل الدخول بنجاح'),
+                                new OA\Property(property: 'token_type', type: 'string', example: 'Bearer'),
+                                new OA\Property(property: 'access_token', type: 'string', example: '1|abc...'),
+                                new OA\Property(
+                                    property: 'data',
+                                    type: 'object',
+                                    properties: [
+                                        new OA\Property(property: 'uuid', type: 'string', example: '9b1c...'),
+                                        new OA\Property(property: 'first_name', type: 'string', example: 'Ahmad'),
+                                        new OA\Property(property: 'last_name', type: 'string', example: 'Ali'),
+                                        new OA\Property(property: 'display_name', type: 'string', nullable: true, example: 'Ahmad Ali'),
+                                        new OA\Property(property: 'email', type: 'string', nullable: true, example: 'user@example.com'),
+                                        new OA\Property(property: 'phone', type: 'string', nullable: true, example: null),
+                                    ]
+                                ),
+                            ]
+                        ),
+                        new OA\Schema(
+                            type: 'object',
+                            required: ['message', 'two_factor_required', 'challenge_token', 'expires_in'],
+                            properties: [
+                                new OA\Property(
+                                    property: 'message',
+                                    type: 'string',
+                                    example: 'أدخل رمز التحقق الثنائي لإكمال تسجيل الدخول.'
+                                ),
+                                new OA\Property(property: 'two_factor_required', type: 'boolean', example: true),
+                                new OA\Property(property: 'challenge_token', type: 'string', example: 'kQ3x...'),
+                                new OA\Property(property: 'expires_in', type: 'integer', example: 300),
+                            ]
+                        ),
+                    ],
+                    examples: [
+                        new OA\Examples(
+                            example: 'token',
+                            summary: 'تسجيل دخول دون 2FA',
+                            value: [
+                                'message' => '.تم تسجيل الدخول بنجاح',
+                                'token_type' => 'Bearer',
+                                'access_token' => '1|abc...',
+                                'data' => [
+                                    'uuid' => '9b1c...',
+                                    'first_name' => 'Ahmad',
+                                    'last_name' => 'Ali',
+                                    'display_name' => 'Ahmad Ali',
+                                    'email' => 'user@example.com',
+                                    'phone' => null,
+                                ],
+                            ]
+                        ),
+                        new OA\Examples(
+                            example: 'two_factor',
+                            summary: 'تسجيل دخول مع 2FA',
+                            value: [
+                                'message' => 'أدخل رمز التحقق الثنائي لإكمال تسجيل الدخول.',
+                                'two_factor_required' => true,
+                                'challenge_token' => 'kQ3x...',
+                                'expires_in' => 300,
+                            ]
+                        ),
+                    ]
+                )
             ),
-            new OA\Response(response: 401, description: 'بيانات الدخول غير صحيحة — رد موحّد (نفس الرسالة) لحساب غير موجود أو كلمة مرور خاطئة أو حساب مقفل مؤقتًا بعد 5 محاولات فاشلة (كلمة مرور أو رمز 2FA)؛ أثناء القفل يُرفض الدخول حتى بكلمة مرور صحيحة (R04-06)'),
-            new OA\Response(response: 403, description: 'الحساب غير نشط — يُعاد فقط بعد التحقق من صحة كلمة المرور (R04-06)'),
-            new OA\Response(response: 429, description: 'محاولات كثيرة (rate limit)'),
-            new OA\Response(response: 422, description: 'فشل التحقق من المدخلات'),
+
+            new OA\Response(
+                response: 401,
+                description: 'بيانات الدخول غير صحيحة',
+                content: new OA\JsonContent(
+                    ref: '#/components/schemas/Error',
+                    example: ['message' => 'بيانات الدخول غير صحيحة.']
+                )
+            ),
+            new OA\Response(
+                response: 403,
+                description: 'الحساب غير نشط',
+                content: new OA\JsonContent(
+                    ref: '#/components/schemas/Error',
+                    example: ['message' => 'الحساب غير مفعل أو غير متاح لتسجيل الدخول.']
+                )
+            ),
+            new OA\Response(response: 422, ref: '#/components/responses/ValidationError'),
+            new OA\Response(response: 429, ref: '#/components/responses/TooManyRequests'),
         ]
     )]
     public function __invoke(LoginRequest $request)
@@ -157,7 +243,7 @@ class LoginController extends Controller
             ]);
         }
 
-                $user->failed_login_count = 0;
+        $user->failed_login_count = 0;
         $user->locked_until = null;
         $user->last_login_at = now();
         $user->last_login_ip = $request->ip();
@@ -184,6 +270,7 @@ class LoginController extends Controller
         }
 
         $token = $newToken->plainTextToken;
+
         return response()->json([
             'message' => '.تم تسجيل الدخول بنجاح',
             'token_type' => 'Bearer',

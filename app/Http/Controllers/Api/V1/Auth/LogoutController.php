@@ -1,5 +1,7 @@
 <?php
+
 namespace App\Http\Controllers\Api\V1\Auth;
+
 use App\Http\Controllers\Controller;
 use App\Models\UserSession;
 use App\Services\SessionService;
@@ -12,15 +14,32 @@ class LogoutController extends Controller
         path: '/v1/auth/logout',
         summary: 'إلغاء التوكن الحالي وتسجيل الخروج',
         tags: ['Auth'],
+        parameters: [
+            new OA\Parameter(ref: '#/components/parameters/AcceptLanguage'),
+        ],
         security: [['bearerAuth' => []]],
         responses: [
             new OA\Response(
                 response: 200,
-                description: 'تم إلغاء التوكن'
+                description: 'تم تسجيل الخروج وإلغاء الرمز الحالي',
+                content: new OA\JsonContent(
+                    required: ['message'],
+                    properties: [
+                        new OA\Property(property: 'message', type: 'string', example: 'تم تسجيل الخروج وإلغاء الرمز الحالي.'),
+                    ],
+                    example: ['message' => 'تم تسجيل الخروج وإلغاء الرمز الحالي.']
+                )
             ),
             new OA\Response(
                 response: 401,
-                description: 'التوكن مفقود أو غير صالح'
+                description: 'التوكن مفقود أو غير صالح',
+                content: new OA\JsonContent(
+                    required: ['message'],
+                    properties: [
+                        new OA\Property(property: 'message', type: 'string', example: 'أرسل Bearer token صالحًا لتسجيل الخروج.'),
+                    ],
+                    example: ['message' => 'أرسل Bearer token صالحًا لتسجيل الخروج.']
+                )
             ),
         ]
     )]

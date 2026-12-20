@@ -18,7 +18,7 @@ use OpenApi\Attributes as OA;
 )]
 
 #[OA\SecurityScheme(
-    securityScheme: 'sanctum',
+    securityScheme: 'bearerAuth',
     type: 'http',
     scheme: 'bearer',
     bearerFormat: 'Sanctum Personal Access Token'
