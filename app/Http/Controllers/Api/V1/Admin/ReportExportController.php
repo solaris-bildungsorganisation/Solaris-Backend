@@ -20,13 +20,24 @@ class ReportExportController extends Controller
         path: '/v1/admin/report-exports',
         summary: 'List my report export requests',
         tags: ['Admin - Report Exports'],
-        security: [['bearerAuth' => []]],
+        security: [['sanctum' => []]],
+        parameters: [new OA\Parameter(ref: '#/components/parameters/AcceptLanguage')],
         responses: [
-            new OA\Response(response: 200, description: 'My export requests'),
-            new OA\Response(response: 401, description: 'Unauthenticated'),
-            new OA\Response(response: 403, description: 'Permission denied'),
+            new OA\Response(
+                response: 200,
+                description: 'My export requests',
+                content: new OA\JsonContent(example: ['data' => [[
+                    'uuid' => '9f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f',
+                    'report_key' => 'users',
+                    'format' => 'csv',
+                    'status' => 'completed',
+                ]]])
+            ),
+            new OA\Response(ref: '#/components/responses/Unauthorized', response: 401),
+            new OA\Response(ref: '#/components/responses/Forbidden', response: 403),
         ],
     )]
+
     public function index(Request $request)
     {
         Gate::authorize('viewAny', ReportExport::class);
@@ -38,15 +49,16 @@ class ReportExportController extends Controller
 
         return ReportExportResource::collection($exports);
     }
-
     #[OA\Post(
         path: '/v1/admin/report-exports',
         summary: 'Request a report export (users or organizations) as xlsx or csv',
         tags: ['Admin - Report Exports'],
-        security: [['bearerAuth' => []]],
+        security: [['sanctum' => []]],
+        parameters: [new OA\Parameter(ref: '#/components/parameters/AcceptLanguage')],
         requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(
             type: 'object',
             required: ['report_key', 'format'],
+            example: ['report_key' => 'users', 'format' => 'csv', 'filters' => []],
             properties: [
                 new OA\Property(property: 'report_key', type: 'string', enum: ['users', 'organizations']),
                 new OA\Property(property: 'format', type: 'string', enum: ['xlsx', 'csv']),
@@ -54,12 +66,23 @@ class ReportExportController extends Controller
             ],
         )),
         responses: [
-            new OA\Response(response: 202, description: 'Export queued'),
-            new OA\Response(response: 401, description: 'Unauthenticated'),
-            new OA\Response(response: 403, description: 'Permission denied or MFA required'),
-            new OA\Response(response: 422, description: 'Invalid input'),
+            new OA\Response(
+                response: 202,
+                description: 'Export queued',
+                content: new OA\JsonContent(example: ['data' => [
+                    'uuid' => '9f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f',
+                    'report_key' => 'users',
+                    'format' => 'csv',
+                    'status' => 'queued',
+                ]])
+            ),
+            new OA\Response(ref: '#/components/responses/Unauthorized', response: 401),
+            new OA\Response(ref: '#/components/responses/Forbidden', response: 403),
+            new OA\Response(ref: '#/components/responses/ValidationError', response: 422),
         ],
     )]
+
+
     public function store(StoreReportExportRequest $request)
     {
         $data = $request->validated();
@@ -85,18 +108,35 @@ class ReportExportController extends Controller
             ->setStatusCode(202);
     }
 
+
+
+
     #[OA\Get(
         path: '/v1/admin/report-exports/{export}',
         summary: 'Show one of my report export requests',
         tags: ['Admin - Report Exports'],
-        security: [['bearerAuth' => []]],
-        parameters: [new OA\Parameter(name: 'export', in: 'path', required: true, schema: new OA\Schema(type: 'string', format: 'uuid'))],
+        security: [['sanctum' => []]],
+        parameters: [
+            new OA\Parameter(ref: '#/components/parameters/AcceptLanguage'),
+            new OA\Parameter(name: 'export', in: 'path', required: true, schema: new OA\Schema(type: 'string', format: 'uuid'), example: '9f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f'),
+        ],
         responses: [
-            new OA\Response(response: 200, description: 'Export details'),
-            new OA\Response(response: 401, description: 'Unauthenticated'),
-            new OA\Response(response: 404, description: 'Not found or not the owner'),
+            new OA\Response(
+                response: 200,
+                description: 'Export details',
+                content: new OA\JsonContent(example: ['data' => [
+                    'uuid' => '9f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f',
+                    'report_key' => 'users',
+                    'format' => 'csv',
+                    'status' => 'completed',
+                ]])
+            ),
+            new OA\Response(ref: '#/components/responses/Unauthorized', response: 401),
+            new OA\Response(ref: '#/components/responses/NotFound', response: 404),
         ],
     )]
+
+
     public function show(Request $request, ReportExport $export)
     {
         $this->ensureOwner($request, $export);
@@ -108,14 +148,21 @@ class ReportExportController extends Controller
         path: '/v1/admin/report-exports/{export}/download',
         summary: 'Download a completed export file (owner only)',
         tags: ['Admin - Report Exports'],
-        security: [['bearerAuth' => []]],
-        parameters: [new OA\Parameter(name: 'export', in: 'path', required: true, schema: new OA\Schema(type: 'string', format: 'uuid'))],
+        security: [['sanctum' => []]],
+        parameters: [
+            new OA\Parameter(ref: '#/components/parameters/AcceptLanguage'),
+            new OA\Parameter(name: 'export', in: 'path', required: true, schema: new OA\Schema(type: 'string', format: 'uuid'), example: '9f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f'),
+        ],
         responses: [
-            new OA\Response(response: 200, description: 'File stream'),
-            new OA\Response(response: 401, description: 'Unauthenticated'),
-            new OA\Response(response: 404, description: 'Not found, expired, or not the owner'),
+            new OA\Response(response: 200, description: 'File stream (csv or xlsx)'),
+            new OA\Response(ref: '#/components/responses/Unauthorized', response: 401),
+            new OA\Response(ref: '#/components/responses/NotFound', response: 404),
         ],
     )]
+
+
+
+
     public function download(Request $request, ReportExport $export): BinaryFileResponse
     {
         $this->ensureOwner($request, $export);
@@ -131,7 +178,7 @@ class ReportExportController extends Controller
 
         return response()->download(
             Storage::disk('local')->path($export->file_path),
-            'report-'.$export->report_key.'-'.$export->uuid.'.'.$export->format
+            'report-' . $export->report_key . '-' . $export->uuid . '.' . $export->format
         );
     }
 
