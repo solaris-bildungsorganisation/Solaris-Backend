@@ -202,9 +202,7 @@ class UserManagementService
                     $organization
                         ? AccessScope::forOrganization($organization)
                         : AccessScope::global()
-                );
-
-            activity('admin.users')
+                );activity('admin.users')
                 ->causedBy($admin)
                 ->performedOn($user)
                 ->withProperties([
@@ -222,11 +220,19 @@ class UserManagementService
                             : null,
                     ],
                 ])
-                ->log('تم إنشاء مستخدم جديد');
+                ->tap(function (\Spatie\Activitylog\Models\Activity $activity) use ($admin) {
+                    $activity->context_id = app(AccessResolver::class)->for($admin)->activeContextId;
 
+                    $activity->properties = $activity->properties->merge([
+                        'ip_address' => request()->ip() ?? request()->server('REMOTE_ADDR'),
+                        'user_agent' => request()->userAgent(),
+                    ]);
+                })
+                ->log('تم إنشاء مستخدم جديد');
             return $user;
         });
     }
+
         public function updateUser(User $user, array $data): User
     {
         $oldValues = $user->only([
@@ -245,16 +251,21 @@ class UserManagementService
         $user->save();
 
         $newValues = $user->only(array_keys($oldValues));
+        $actor = auth()->user();
 
         activity('admin.users')
-            ->causedBy(auth()->user())
+            ->causedBy($actor)
             ->performedOn($user)
             ->withProperties([
                 'old' => $oldValues,
                 'new' => $newValues,
+                'ip_address' => request()->ip(),
+                'user_agent' => request()->userAgent(),
             ])
+            ->tap(function (\Spatie\Activitylog\Models\Activity $activity) use ($actor) {
+                $activity->context_id = app(AccessResolver::class)->for($actor)->activeContextId;
+            })
             ->log('تم تعديل بيانات مستخدم');
-
         return $user->refresh();
     }
 
@@ -339,10 +350,9 @@ class UserManagementService
         ) {
 
             // Update status
-            $target->update([
-                'status' => $newStatus,
-                'status_changed_at' => now(),
-            ]);
+            $target->status = $newStatus;
+            $target->status_changed_at = now();
+            $target->save();
 
             // Save status history
             AccountStatusHistory::create([
@@ -375,13 +385,18 @@ class UserManagementService
                     'old' => [
                         'status' => $fromStatus,
                     ],
-
                     'new' => [
                         'status' => $newStatus,
                         'reason' => $reason,
                     ],
+                    'ip_address' => request()->ip(),
+                    'user_agent' => request()->userAgent(),
                 ])
+                ->tap(function (\Spatie\Activitylog\Models\Activity $activity) use ($actor) {
+                    $activity->context_id = app(AccessResolver::class)->for($actor)->activeContextId;
+                })
                 ->log('user.status_changed');
+
         });
 
         // Dispatch event after transaction
@@ -501,14 +516,17 @@ class UserManagementService
                     'old' => [
                         'deleted_at' => $deletedAt,
                     ],
-
                     'new' => [
                         'deleted_at' => null,
                     ],
+                    'ip_address' => request()->ip(),
+                    'user_agent' => request()->userAgent(),
                 ])
+                ->tap(function (\Spatie\Activitylog\Models\Activity $activity) use ($actor) {
+                    $activity->context_id = app(AccessResolver::class)->for($actor)->activeContextId;
+                })
                 ->log('user.restored');
         });
-
         return $target->fresh();
     }
     }

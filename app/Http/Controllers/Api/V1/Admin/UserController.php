@@ -9,6 +9,7 @@ use App\Services\Admin\UserManagementService;
 use App\Http\Resources\AdminUserResource;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use OpenApi\Attributes as OA;
+use Illuminate\Validation\Rule;
 class UserController extends Controller
 {
     #[OA\Get(
@@ -260,5 +261,35 @@ class UserController extends Controller
 
         return new AdminUserResource($user);
 
+    }
+    public function updateStatus(Request $request, User $user)
+    {
+        $this->authorize('updateStatus', $user);
+
+        $data = $request->validate([
+            'status' => ['required', 'string'],
+            'reason' => ['required', 'string', 'max:1000'],
+        ]);
+
+        $updatedUser = app(UserManagementService::class)->updateStatus(
+            $request->user(),
+            $user,
+            $data['status'],
+            $data['reason']
+        );
+
+        return new AdminUserResource($updatedUser);
+    }
+
+    public function restore(Request $request, User $user)
+    {
+        $this->authorize('restore', $user);
+
+        $restoredUser = app(UserManagementService::class)->restoreUser(
+            $request->user(),
+            $user
+        );
+
+        return new AdminUserResource($restoredUser);
     }
 }

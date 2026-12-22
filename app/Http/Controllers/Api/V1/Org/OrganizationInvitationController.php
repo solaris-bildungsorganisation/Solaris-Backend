@@ -539,7 +539,7 @@ class OrganizationInvitationController extends Controller
                     $invitation->organization
                 );
 
-                $this->roleAssignmentService->assign(
+                $this->roleAssignmentService->assignForAcceptedInvitation(
                     $invitation->inviter,
                     $user,
                     $invitation->role,

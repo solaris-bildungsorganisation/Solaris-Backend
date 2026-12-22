@@ -152,6 +152,7 @@ class RoleAssignmentService
         event(new UserRolesChanged($target->fresh(), 'assigned', $role->name, (int) $scope->getKey(), null));
     }
 
+
     /** يسحب الإسنادات المنتهية (expires_at) ويسجّل ذلك — مجدول يوميًا في routes/console.php. */
     public function pruneExpired(): int
     {
@@ -458,5 +459,51 @@ class RoleAssignmentService
         });
 
         $this->flush($target);
+    }
+    /** @throws RoleAssignmentException */
+    public function assignForAcceptedInvitation(
+        User $inviter,
+        User $recipient,
+        Role $role,
+        AccessScope $scope,
+        ?string $reason = null,
+        ?CarbonInterface $expiresAt = null
+    ): void {
+        if ($role->name === RbacCatalog::SUPER_ADMIN) {
+            throw new RoleAssignmentException(RoleAssignmentException::SUPER_ADMIN_SEEDER_ONLY);
+        }
+
+        if (!$role->is_active) {
+            throw new RoleAssignmentException(RoleAssignmentException::ROLE_INACTIVE, 422);
+        }
+
+        if (!$role->allowsScope($scope->type)) {
+            throw new RoleAssignmentException(RoleAssignmentException::SCOPE_TYPE_NOT_ALLOWED, 422);
+        }
+
+        $reasonText = $reason ?? 'Accepted organization invitation';
+
+        DB::transaction(function () use ($inviter, $recipient, $role, $scope, $reasonText, $expiresAt) {
+            $this->write(
+                target: $recipient,
+                role: $role,
+                scope: $scope,
+                grantedBy: $inviter->getKey(),
+                reason: $reasonText,
+                expiresAt: $expiresAt,
+            );
+
+            $this->audit(
+                actor: $inviter,
+                target: $recipient,
+                role: $role,
+                scope: $scope,
+                event: 'role_assigned',
+                reason: $reasonText,
+                expiresAt: $expiresAt,
+            );
+        });
+
+        $this->flush($recipient);
     }
 }
