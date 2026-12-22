@@ -3,7 +3,7 @@
 use Illuminate\Support\Facades\Broadcast;
 
 Broadcast::routes([
-    'middleware' => ['auth:sanctum'],
+    'middleware' => ['auth:sanctum', 'session.valid'],
 ]);
 
 Broadcast::channel('users.{uuid}', function ($user, string $uuid) {

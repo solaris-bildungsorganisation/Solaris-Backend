@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Me;
 use App\Http\Controllers\Controller;
 use App\Models\AccessScope;
 use App\Models\Organization;
+use App\Models\OrganizationMembership;
 use App\Models\User;
 use App\Services\Rbac\AccessResolver;
 use App\Services\Rbac\MfaGuard;
@@ -147,6 +148,12 @@ class ScopeController extends Controller
             ->where(fn ($q) => $q->whereNull('mhr.expires_at')->orWhere('mhr.expires_at', '>', now()))
             ->where(fn ($q) => $q->whereNull('s.organization_id')
                 ->orWhere(fn ($q) => $q->where('o.status', 'active')->whereNull('o.deleted_at')))
+            // N-5: لا تُحسب أدوار المؤسسة لمن عُلّقت عضويته أو انتهت.
+            ->whereNotExists(fn ($q) => $q->select(DB::raw(1))
+                ->from('organization_memberships as om')
+                ->whereColumn('om.organization_id', 's.organization_id')
+                ->whereColumn('om.user_id', 'mhr.model_id')
+                ->whereIn('om.status', OrganizationMembership::INACTIVE_STATUSES))
             ->get(['s.id', 'r.name']);
 
         $rolesByScope = $rows->groupBy('id')->map(fn ($g) => $g->pluck('name')->values()->all());

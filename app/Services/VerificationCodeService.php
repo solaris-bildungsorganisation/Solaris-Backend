@@ -28,16 +28,29 @@ class VerificationCodeService
             (10 ** self::CODE_LENGTH) - 1,
         );
 
-        $verificationCode = VerificationCode::query()->create([
-            'user_id' => $userId,
-            'channel' => $channel,
-            'destination' => $destination,
-            'purpose' => self::PURPOSE,
-            'code_hash' => Hash::make($code),
-            'max_attempts' => self::MAX_ATTEMPTS,
-            'expires_at' => now()->addMinutes(10),
-            'ip_address' => $ipAddress,
-        ]);
+        $codeHash = Hash::make($code);
+
+        $verificationCode = DB::transaction(function () use ($channel, $destination, $userId, $ipAddress, $codeHash): VerificationCode {
+            // R05-04: إصدار رمز جديد يلغي الرموز السابقة، فلا تتراكم محاولات التخمين.
+            if ($userId !== null) {
+                VerificationCode::query()
+                    ->where('user_id', $userId)
+                    ->where('purpose', self::PURPOSE)
+                    ->usable()
+                    ->update(['consumed_at' => now()]);
+            }
+
+            return VerificationCode::query()->create([
+                'user_id' => $userId,
+                'channel' => $channel,
+                'destination' => $destination,
+                'purpose' => self::PURPOSE,
+                'code_hash' => $codeHash,
+                'max_attempts' => self::MAX_ATTEMPTS,
+                'expires_at' => now()->addMinutes(10),
+                'ip_address' => $ipAddress,
+            ]);
+        }, attempts: 3);
 
         return [
             'verificationCode' => $verificationCode,

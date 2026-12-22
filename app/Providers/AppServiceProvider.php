@@ -16,6 +16,7 @@ use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -90,13 +91,20 @@ class AppServiceProvider extends ServiceProvider
 
     private function configureRateLimiting(): void
     {
-        RateLimiter::for('login-auth', fn(Request $request) => Limit::perMinute(
-            config('solaris.rate_limits.login_per_minute')
-        )->by($request->ip() . '|' . strtolower((string) $request->input('email'))));
+        // R05-04: حدّ لكل IP وحدّ مستقل لكل حساب، بلا أي حقل لا تستخدمه المسارات (مثل email).
+        RateLimiter::for('login-auth', fn(Request $request) => [
+            Limit::perMinute(config('solaris.rate_limits.login_per_minute'))
+                ->by('ip:' . $request->ip()),
+            Limit::perMinute(config('solaris.rate_limits.login_per_minute'))
+                ->by('id:' . $this->throttleIdentifier($request)),
+        ]);
 
-        RateLimiter::for('code-auth', fn(Request $request) => Limit::perMinute(
-            config('solaris.rate_limits.code_per_minute')
-        )->by($request->ip() . '|' . strtolower((string) $request->input('email'))));
+        RateLimiter::for('code-auth', fn(Request $request) => [
+            Limit::perMinute(config('solaris.rate_limits.code_per_minute'))
+                ->by('ip:' . $request->ip()),
+            Limit::perMinute(config('solaris.rate_limits.code_per_minute'))
+                ->by('id:' . $this->throttleIdentifier($request)),
+        ]);
 
         RateLimiter::for('auth-register', fn(Request $request) => Limit::perMinute(
             config('solaris.rate_limits.register_per_minute')
@@ -105,5 +113,13 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('api', fn(Request $request) => Limit::perMinute(
             config('solaris.rate_limits.api_per_minute')
         )->by($request->user()?->getKey() ?: $request->ip()));
+    }
+
+    /** توحيد المعرّف كما تقارنه قاعدة البيانات (بلا حالة أحرف أو تشكيل) حتى لا تتجاوز صيغه المختلفة الحد. */
+    private function throttleIdentifier(Request $request): string
+    {
+        $identifier = $request->input('identifier');
+
+        return is_string($identifier) ? Str::transliterate(Str::lower(trim($identifier))) : '';
     }
 }
