@@ -16,6 +16,7 @@
         "laravel/reverb": "^1.0",
         "laravel/sanctum": "^4.0",
         "laravel/tinker": "^2.10.1",
+        "openspout/openspout": "^4.28",
         "pragmarx/google2fa": "^9.1",
         "pusher/pusher-php-server": "*",
         "spatie/laravel-activitylog": "4.12",

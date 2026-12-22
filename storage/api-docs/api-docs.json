@@ -2,11 +2,16 @@
     "openapi": "3.0.0",
     "info": {
         "title": "Solaris Backend API",
-        "version": "1.0.0"
+        "version": "wave1-1.0.0"
     },
     "servers": [
         {
-            "url": "/api"
+            "url": "/api",
+            "description": "Local Development Server"
+        },
+        {
+            "url": "https://example.com",
+            "description": "Staging Server"
         }
     ],
     "paths": {
@@ -335,6 +340,204 @@
                     },
                     "422": {
                         "description": "مدخلات غير صحيحة"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/admin/dashboard": {
+            "get": {
+                "tags": [
+                    "Admin - Dashboard"
+                ],
+                "summary": "لوحة متابعة المسؤول ضمن نطاق صلاحياته",
+                "operationId": "adminDashboard",
+                "responses": {
+                    "200": {
+                        "description": "إحصائيات لوحة المتابعة"
+                    },
+                    "401": {
+                        "description": "التوكن مفقود أو غير صالح"
+                    },
+                    "403": {
+                        "description": "لا يملك المستخدم صلاحية dashboard.view"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/admin/languages": {
+            "get": {
+                "tags": [
+                    "Admin - I18N"
+                ],
+                "summary": "عرض اللغات",
+                "operationId": "57b170ec95a298a51954e56ce3bd70d9",
+                "responses": {
+                    "200": {
+                        "description": "قائمة اللغات"
+                    },
+                    "401": {
+                        "description": "غير مصرح"
+                    },
+                    "403": {
+                        "description": "لا تملك الصلاحية"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Admin - I18N"
+                ],
+                "summary": "إضافة لغة جديدة",
+                "operationId": "c4aea84366cad8fd08bf575f686761ec",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "code",
+                                    "name",
+                                    "native_name",
+                                    "direction"
+                                ],
+                                "properties": {
+                                    "code": {
+                                        "type": "string",
+                                        "example": "fr"
+                                    },
+                                    "name": {
+                                        "type": "string",
+                                        "example": "French"
+                                    },
+                                    "native_name": {
+                                        "type": "string",
+                                        "example": "Français"
+                                    },
+                                    "direction": {
+                                        "type": "string",
+                                        "enum": [
+                                            "ltr",
+                                            "rtl"
+                                        ]
+                                    },
+                                    "is_interface": {
+                                        "type": "boolean"
+                                    },
+                                    "is_content": {
+                                        "type": "boolean"
+                                    },
+                                    "is_active": {
+                                        "type": "boolean"
+                                    },
+                                    "sort_order": {
+                                        "type": "integer"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "تم إنشاء اللغة"
+                    },
+                    "403": {
+                        "description": "لا تملك الصلاحية"
+                    },
+                    "422": {
+                        "description": "بيانات غير صالحة"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/admin/languages/{language}": {
+            "patch": {
+                "tags": [
+                    "Admin - I18N"
+                ],
+                "summary": "تعديل إعدادات لغة",
+                "operationId": "364efaaac2cfad204a69bb57de5237d6",
+                "parameters": [
+                    {
+                        "name": "language",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "name": {
+                                        "type": "string"
+                                    },
+                                    "native_name": {
+                                        "type": "string"
+                                    },
+                                    "direction": {
+                                        "type": "string",
+                                        "enum": [
+                                            "ltr",
+                                            "rtl"
+                                        ]
+                                    },
+                                    "is_interface": {
+                                        "type": "boolean"
+                                    },
+                                    "is_content": {
+                                        "type": "boolean"
+                                    },
+                                    "is_active": {
+                                        "type": "boolean"
+                                    },
+                                    "sort_order": {
+                                        "type": "integer"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "تم تحديث اللغة"
+                    },
+                    "403": {
+                        "description": "لا تملك الصلاحية"
+                    },
+                    "404": {
+                        "description": "اللغة غير موجودة"
+                    },
+                    "422": {
+                        "description": "بيانات غير صالحة"
                     }
                 },
                 "security": [
@@ -1169,6 +1372,130 @@
                 ]
             }
         },
+        "/v1/admin/region-change-requests": {
+            "get": {
+                "tags": [
+                    "Admin Geo"
+                ],
+                "summary": "عرض طلبات تغيير المنطقة ضمن النطاق",
+                "operationId": "adminRegionChangeRequestsIndex",
+                "responses": {
+                    "200": {
+                        "description": "قائمة الطلبات"
+                    },
+                    "403": {
+                        "description": "لا توجد صلاحية"
+                    },
+                    "422": {
+                        "description": "فلاتر غير صالحة"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/admin/region-change-requests/{request}": {
+            "get": {
+                "tags": [
+                    "Admin Geo"
+                ],
+                "summary": "عرض تفاصيل طلب تغيير منطقة",
+                "operationId": "adminRegionChangeRequestsShow",
+                "parameters": [
+                    {
+                        "name": "request",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "تفاصيل الطلب والمنطقة القديمة والجديدة"
+                    },
+                    "403": {
+                        "description": "لا توجد صلاحية"
+                    },
+                    "404": {
+                        "description": "الطلب غير موجود أو خارج النطاق"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "patch": {
+                "tags": [
+                    "Admin Geo"
+                ],
+                "summary": "اعتماد أو رفض طلب تغيير منطقة",
+                "operationId": "adminRegionChangeRequestsReview",
+                "parameters": [
+                    {
+                        "name": "request",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "decision"
+                                ],
+                                "properties": {
+                                    "decision": {
+                                        "type": "string",
+                                        "enum": [
+                                            "approve",
+                                            "reject"
+                                        ]
+                                    },
+                                    "notes": {
+                                        "type": "string",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "تمت مراجعة الطلب"
+                    },
+                    "403": {
+                        "description": "لا يمكن مراجعة الطلب أو لا توجد صلاحية"
+                    },
+                    "404": {
+                        "description": "الطلب غير موجود أو خارج النطاق"
+                    },
+                    "422": {
+                        "description": "القرار أو الملاحظات غير صالحة"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/v1/admin/regions": {
             "get": {
                 "tags": [
@@ -1323,6 +1650,162 @@
                     },
                     "422": {
                         "description": "مدخلات غير صحيحة"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/admin/report-exports": {
+            "get": {
+                "tags": [
+                    "Admin - Report Exports"
+                ],
+                "summary": "List my report export requests",
+                "operationId": "4552ae86cb37360e0e22d77814b0c92d",
+                "responses": {
+                    "200": {
+                        "description": "My export requests"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Permission denied"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Admin - Report Exports"
+                ],
+                "summary": "Request a report export (users or organizations) as xlsx or csv",
+                "operationId": "ab99d7d0cf5bdc7a9c14837192ca7277",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "report_key",
+                                    "format"
+                                ],
+                                "properties": {
+                                    "report_key": {
+                                        "type": "string",
+                                        "enum": [
+                                            "users",
+                                            "organizations"
+                                        ]
+                                    },
+                                    "format": {
+                                        "type": "string",
+                                        "enum": [
+                                            "xlsx",
+                                            "csv"
+                                        ]
+                                    },
+                                    "filters": {
+                                        "type": "object"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "202": {
+                        "description": "Export queued"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Permission denied or MFA required"
+                    },
+                    "422": {
+                        "description": "Invalid input"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/admin/report-exports/{export}": {
+            "get": {
+                "tags": [
+                    "Admin - Report Exports"
+                ],
+                "summary": "Show one of my report export requests",
+                "operationId": "ab2b4b33f4dcd1785e93c5ac4b660976",
+                "parameters": [
+                    {
+                        "name": "export",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Export details"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "404": {
+                        "description": "Not found or not the owner"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/admin/report-exports/{export}/download": {
+            "get": {
+                "tags": [
+                    "Admin - Report Exports"
+                ],
+                "summary": "Download a completed export file (owner only)",
+                "operationId": "831c6c3fb7d15efa0d6e5b9805571639",
+                "parameters": [
+                    {
+                        "name": "export",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "File stream"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "404": {
+                        "description": "Not found, expired, or not the owner"
                     }
                 },
                 "security": [
@@ -2153,6 +2636,165 @@
                     },
                     "422": {
                         "description": "Story already archived"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/admin/translations": {
+            "get": {
+                "tags": [
+                    "Admin - I18N"
+                ],
+                "summary": "عرض الترجمات",
+                "operationId": "cccd4a633e405d514dd435685b40cc33",
+                "parameters": [
+                    {
+                        "name": "group",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "key",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "language",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "missing",
+                        "in": "query",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "قائمة الترجمات"
+                    },
+                    "403": {
+                        "description": "لا تملك الصلاحية"
+                    },
+                    "422": {
+                        "description": "بيانات غير صالحة"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Admin - I18N"
+                ],
+                "summary": "إضافة أو تحديث الترجمات",
+                "operationId": "1f588613301d8f8d04a8cfc8a0faa997",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "group",
+                                    "key",
+                                    "translations"
+                                ],
+                                "properties": {
+                                    "group": {
+                                        "type": "string",
+                                        "example": "auth"
+                                    },
+                                    "key": {
+                                        "type": "string",
+                                        "example": "login"
+                                    },
+                                    "translations": {
+                                        "type": "array",
+                                        "items": {
+                                            "required": [
+                                                "language",
+                                                "value"
+                                            ],
+                                            "properties": {
+                                                "language": {
+                                                    "type": "string",
+                                                    "example": "ar"
+                                                },
+                                                "value": {
+                                                    "type": "string",
+                                                    "example": "تسجيل الدخول"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "تم حفظ الترجمات"
+                    },
+                    "403": {
+                        "description": "لا تملك الصلاحية"
+                    },
+                    "422": {
+                        "description": "بيانات غير صالحة"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/admin/translations/{translation}": {
+            "delete": {
+                "tags": [
+                    "Admin - I18N"
+                ],
+                "summary": "حذف ترجمة",
+                "operationId": "8371c6977aebc3000d644e732d0abbb1",
+                "parameters": [
+                    {
+                        "name": "translation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "تم حذف الترجمة"
+                    },
+                    "403": {
+                        "description": "لا تملك الصلاحية"
+                    },
+                    "404": {
+                        "description": "الترجمة غير موجودة"
                     }
                 },
                 "security": [
@@ -3520,6 +4162,80 @@
                 ]
             }
         },
+        "/v1/me/region-change-requests": {
+            "get": {
+                "tags": [
+                    "Profile - Region Change Requests"
+                ],
+                "summary": "عرض طلبات تغيير المنطقة الخاصة بي",
+                "operationId": "meRegionChangeRequestsIndex",
+                "responses": {
+                    "200": {
+                        "description": "طلبات المستخدم"
+                    },
+                    "401": {
+                        "description": "غير مصادق"
+                    },
+                    "403": {
+                        "description": "لا توجد صلاحية"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Profile - Region Change Requests"
+                ],
+                "summary": "طلب تغيير الدولة والمنطقة",
+                "operationId": "meRegionChangeRequestsStore",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "new_country_id",
+                                    "new_region_id",
+                                    "reason"
+                                ],
+                                "properties": {
+                                    "new_country_id": {
+                                        "type": "integer"
+                                    },
+                                    "new_region_id": {
+                                        "type": "integer"
+                                    },
+                                    "reason": {
+                                        "type": "string"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "تم إنشاء الطلب"
+                    },
+                    "403": {
+                        "description": "لا توجد صلاحية"
+                    },
+                    "422": {
+                        "description": "البيانات غير صالحة أو يوجد طلب مفتوح"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/v1/me/scopes": {
             "get": {
                 "tags": [
@@ -3990,6 +4706,34 @@
                 "responses": {
                     "200": {
                         "description": "قائمة اللغات النشطة"
+                    }
+                }
+            }
+        },
+        "/v1/meta/translations/{lang}": {
+            "get": {
+                "tags": [
+                    "Meta - I18N"
+                ],
+                "summary": "جلب ترجمات واجهة المستخدم للغة",
+                "operationId": "6e8fee3656275bd828cd0905e915323d",
+                "parameters": [
+                    {
+                        "name": "lang",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "ar"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "الترجمات واتجاه الكتابة"
+                    },
+                    "404": {
+                        "description": "اللغة غير موجودة أو غير مفعّلة"
                     }
                 }
             }
@@ -4483,10 +5227,692 @@
                     }
                 ]
             }
+        },
+        "api/v1/organizations/{organization}/invitations": {
+            "get": {
+                "tags": [
+                    "Organizations - Invitations"
+                ],
+                "summary": "عرض قائمة دعوات المؤسسة",
+                "description": "List organization invitations.",
+                "operationId": "7f65885e6ffc352fb3d2f3e2d8628ede",
+                "parameters": [
+                    {
+                        "name": "organization",
+                        "in": "path",
+                        "description": "معرّف المؤسسة",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "description": "تصفية الدعوات حسب الحالة",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "pending",
+                            "enum": [
+                                "pending",
+                                "accepted",
+                                "expired",
+                                "revoked"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "رقم الصفحة (20 دعوة لكل صفحة)",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "تم جلب قائمة الدعوات بنجاح"
+                    },
+                    "401": {
+                        "description": "غير مصادق عليه"
+                    },
+                    "403": {
+                        "description": "غير مسموح بعرض الدعوات"
+                    },
+                    "404": {
+                        "description": "المؤسسة غير موجودة"
+                    },
+                    "422": {
+                        "description": "قيمة الحالة غير صالحة"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Organizations - Invitations"
+                ],
+                "summary": "إنشاء دعوة جديدة للانضمام إلى المؤسسة",
+                "description": "Create a new organization invitation.",
+                "operationId": "e501fb1dc9ce6774e63fd2e93687aabe",
+                "parameters": [
+                    {
+                        "name": "organization",
+                        "in": "path",
+                        "description": "معرّف المؤسسة",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "membership_type"
+                                ],
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "example": "ahmed@example.com",
+                                        "nullable": true
+                                    },
+                                    "phone": {
+                                        "type": "string",
+                                        "example": "+963912345678",
+                                        "nullable": true
+                                    },
+                                    "membership_type": {
+                                        "type": "string",
+                                        "example": "member"
+                                    },
+                                    "role_id": {
+                                        "type": "integer",
+                                        "example": 3,
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "تم إنشاء الدعوة بنجاح"
+                    },
+                    "401": {
+                        "description": "غير مصادق عليه"
+                    },
+                    "403": {
+                        "description": "غير مسموح بإنشاء دعوات"
+                    },
+                    "404": {
+                        "description": "المؤسسة غير موجودة"
+                    },
+                    "422": {
+                        "description": "بيانات غير صالحة أو توجد دعوة معلّقة مسبقاً"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "api/v1/organizations/{organization}/invitations/{invitation}": {
+            "delete": {
+                "tags": [
+                    "Organizations - Invitations"
+                ],
+                "summary": "إلغاء دعوة للانضمام إلى المؤسسة",
+                "description": "Revoke an invitation.",
+                "operationId": "d96fbca8f11ba4eda58b85c9ba50db46",
+                "parameters": [
+                    {
+                        "name": "organization",
+                        "in": "path",
+                        "description": "معرّف المؤسسة",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    },
+                    {
+                        "name": "invitation",
+                        "in": "path",
+                        "description": "معرّف الدعوة",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 5
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "تم إلغاء الدعوة بنجاح"
+                    },
+                    "401": {
+                        "description": "غير مصادق عليه"
+                    },
+                    "403": {
+                        "description": "غير مسموح بإلغاء الدعوة"
+                    },
+                    "404": {
+                        "description": "الدعوة أو المؤسسة غير موجودة"
+                    },
+                    "422": {
+                        "description": "لا يمكن إلغاء دعوة ليست معلّقة"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "api/v1/invitations/{token}": {
+            "get": {
+                "tags": [
+                    "Organizations - Invitations"
+                ],
+                "summary": "معاينة دعوة الانضمام إلى المؤسسة",
+                "description": "Public invitation preview.",
+                "operationId": "b0f4761415a387a350a3029acf69aff4",
+                "parameters": [
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "description": "رمز الدعوة",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "abcdefghijklmnopqrstuvwxyz123456ABCDEFGHIJKLMNOPQRSTUVWXYZ7890",
+                            "maxLength": 64,
+                            "minLength": 64
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "تم عرض تفاصيل الدعوة بنجاح"
+                    },
+                    "404": {
+                        "description": "الدعوة غير موجودة"
+                    },
+                    "410": {
+                        "description": "الدعوة منتهية الصلاحية أو لم تعد متاحة"
+                    }
+                }
+            }
+        },
+        "api/v1/invitations/accept": {
+            "post": {
+                "tags": [
+                    "Organizations - Invitations"
+                ],
+                "summary": "قبول دعوة الانضمام إلى المؤسسة",
+                "description": "Accept an organization invitation.",
+                "operationId": "7bac1e567aced576cc87513333acfe61",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "token"
+                                ],
+                                "properties": {
+                                    "token": {
+                                        "type": "string",
+                                        "example": "abcdefghijklmnopqrstuvwxyz123456ABCDEFGHIJKLMNOPQRSTUVWXYZ7890",
+                                        "maxLength": 64,
+                                        "minLength": 64
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "تم قبول الدعوة وإنشاء العضوية بنجاح"
+                    },
+                    "401": {
+                        "description": "غير مصادق عليه"
+                    },
+                    "410": {
+                        "description": "الدعوة منتهية الصلاحية"
+                    },
+                    "422": {
+                        "description": "رمز غير صالح أو البريد أو الهاتف لا يطابق بيانات الدعوة أو الدعوة غير معلّقة"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "api/v1/organizations/{organization}/members": {
+            "get": {
+                "tags": [
+                    "Organizations - Members"
+                ],
+                "summary": "عرض قائمة أعضاء المؤسسة",
+                "operationId": "bb3b4674578b7be749b94a426d7ba268",
+                "parameters": [
+                    {
+                        "name": "organization",
+                        "in": "path",
+                        "description": "معرّف المؤسسة",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "description": "تصفية حسب حالة العضوية",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "active"
+                        }
+                    },
+                    {
+                        "name": "membership_type",
+                        "in": "query",
+                        "description": "تصفية حسب نوع العضوية",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "member",
+                            "enum": [
+                                "member",
+                                "staff",
+                                "learner",
+                                "instructor",
+                                "employer_representative",
+                                "partner_contact",
+                                "volunteer"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "بحث بالاسم أو البريد الإلكتروني",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "ahmed@example.com"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "رقم الصفحة للترقيم (20 عنصر لكل صفحة)",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "نجاح؛ تم جلب قائمة الأعضاء مع الترقيم"
+                    },
+                    "401": {
+                        "description": "غير مصادق عليه"
+                    },
+                    "403": {
+                        "description": "غير مسموح بعرض أعضاء المؤسسة"
+                    },
+                    "404": {
+                        "description": "المؤسسة غير موجودة"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/organizations/{organization}/members/{membership}": {
+            "delete": {
+                "tags": [
+                    "Organizations - Members"
+                ],
+                "summary": "إزالة عضو من المؤسسة وسحب أدواره",
+                "operationId": "5f3baf1d169a9eb58105a18fbe237769",
+                "parameters": [
+                    {
+                        "name": "organization",
+                        "in": "path",
+                        "description": "معرّف المؤسسة",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    },
+                    {
+                        "name": "membership",
+                        "in": "path",
+                        "description": "معرّف العضوية",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 10
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "تمت إزالة العضو وسحب أدواره بنجاح"
+                    },
+                    "401": {
+                        "description": "غير مصادق عليه"
+                    },
+                    "403": {
+                        "description": "غير مسموح بإزالة العضو أو العضوية لا تتبع للمؤسسة"
+                    },
+                    "404": {
+                        "description": "المؤسسة أو العضوية غير موجودة"
+                    },
+                    "422": {
+                        "description": "لا يمكن إزالة آخر مسؤول للمؤسسة"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "patch": {
+                "tags": [
+                    "Organizations - Members"
+                ],
+                "summary": "تعديل بيانات عضوية داخل المؤسسة",
+                "operationId": "23940db1f75bf98ba92c94fdbad901b6",
+                "parameters": [
+                    {
+                        "name": "organization",
+                        "in": "path",
+                        "description": "معرّف المؤسسة",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    },
+                    {
+                        "name": "membership",
+                        "in": "path",
+                        "description": "معرّف العضوية",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 10
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "membership_type": {
+                                        "type": "string",
+                                        "example": "instructor",
+                                        "enum": [
+                                            "member",
+                                            "staff",
+                                            "learner",
+                                            "instructor",
+                                            "employer_representative",
+                                            "partner_contact",
+                                            "volunteer"
+                                        ]
+                                    },
+                                    "title": {
+                                        "description": "المسمى الوظيفي أو الوصف داخل المؤسسة",
+                                        "type": "string",
+                                        "example": "مدرب برمجة",
+                                        "nullable": true,
+                                        "maxLength": 255
+                                    },
+                                    "status": {
+                                        "type": "string",
+                                        "example": "active",
+                                        "enum": [
+                                            "active",
+                                            "suspended"
+                                        ]
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "تم تعديل العضوية بنجاح"
+                    },
+                    "401": {
+                        "description": "غير مصادق عليه"
+                    },
+                    "403": {
+                        "description": "غير مسموح بتعديل العضوية أو لا تتبع للمؤسسة"
+                    },
+                    "404": {
+                        "description": "المؤسسة أو العضوية غير موجودة"
+                    },
+                    "422": {
+                        "description": "فشل التحقق من المدخلات"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/organizations/{organization}/leave": {
+            "post": {
+                "tags": [
+                    "Organizations - Members"
+                ],
+                "summary": "مغادرة المؤسسة من قبل العضو الحالي وسحب أدواره",
+                "operationId": "6641d6257ebbd78e4bdfe718043e2ed2",
+                "parameters": [
+                    {
+                        "name": "organization",
+                        "in": "path",
+                        "description": "معرّف المؤسسة",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "تمت مغادرة المؤسسة وسحب الأدوار بنجاح"
+                    },
+                    "401": {
+                        "description": "غير مصادق عليه"
+                    },
+                    "404": {
+                        "description": "المؤسسة أو العضوية النشطة غير موجودة"
+                    },
+                    "422": {
+                        "description": "لا يمكن إزالة آخر مسؤول للمؤسسة"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/organizations/{organization}/stats": {
+            "get": {
+                "tags": [
+                    "Organizations"
+                ],
+                "summary": "إحصائيات المؤسسة ضمن نطاق المستخدم",
+                "operationId": "organizationStats",
+                "parameters": [
+                    {
+                        "name": "organization",
+                        "in": "path",
+                        "description": "UUID المؤسسة",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "إحصائيات المؤسسة"
+                    },
+                    "401": {
+                        "description": "التوكن مفقود أو غير صالح"
+                    },
+                    "403": {
+                        "description": "لا يملك المستخدم صلاحية organization_reports.view"
+                    },
+                    "404": {
+                        "description": "المؤسسة خارج نطاق المستخدم أو غير موجودة"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
         }
     },
     "components": {
         "schemas": {
+            "Error": {
+                "required": [
+                    "message"
+                ],
+                "properties": {
+                    "message": {
+                        "type": "string",
+                        "example": "Unauthenticated."
+                    },
+                    "code": {
+                        "description": "Optional machine-readable error code when applicable",
+                        "type": "string",
+                        "example": "MFA_VERIFICATION_REQUIRED",
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            },
+            "ValidationError": {
+                "required": [
+                    "message",
+                    "errors"
+                ],
+                "properties": {
+                    "message": {
+                        "type": "string",
+                        "example": "The given data was invalid."
+                    },
+                    "errors": {
+                        "type": "object",
+                        "example": {
+                            "email": [
+                                "The email field is required."
+                            ],
+                            "password": [
+                                "The password field must be at least 8 characters."
+                            ]
+                        },
+                        "additionalProperties": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                },
+                "type": "object"
+            },
+            "PaginationMeta": {
+                "properties": {
+                    "current_page": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "from": {
+                        "type": "integer",
+                        "example": 1,
+                        "nullable": true
+                    },
+                    "last_page": {
+                        "type": "integer",
+                        "example": 5
+                    },
+                    "path": {
+                        "type": "string",
+                        "example": "http://localhost/api/v1/organizations"
+                    },
+                    "per_page": {
+                        "type": "integer",
+                        "example": 15
+                    },
+                    "to": {
+                        "type": "integer",
+                        "example": 15,
+                        "nullable": true
+                    },
+                    "total": {
+                        "type": "integer",
+                        "example": 72
+                    }
+                },
+                "type": "object"
+            },
             "LockedAccount": {
                 "properties": {
                     "uuid": {
@@ -4519,8 +5945,89 @@
                 "type": "object"
             }
         },
+        "responses": {
+            "Unauthorized": {
+                "description": "Unauthenticated - Missing or invalid token (401)",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Error"
+                        },
+                        "example": {
+                            "message": "Unauthenticated."
+                        }
+                    }
+                }
+            },
+            "Forbidden": {
+                "description": "Forbidden - Insufficient permissions (403)",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Error"
+                        },
+                        "example": {
+                            "message": "This action is unauthorized."
+                        }
+                    }
+                }
+            },
+            "NotFound": {
+                "description": "Resource not found (404)",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Error"
+                        },
+                        "example": {
+                            "message": "Resource not found."
+                        }
+                    }
+                }
+            },
+            "ValidationError": {
+                "description": "Validation failed (422)",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/ValidationError"
+                        }
+                    }
+                }
+            },
+            "TooManyRequests": {
+                "description": "Too many requests - Rate limit exceeded (429)",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Error"
+                        },
+                        "example": {
+                            "message": "Too Many Attempts."
+                        }
+                    }
+                }
+            }
+        },
+        "parameters": {
+            "AcceptLanguage": {
+                "name": "Accept-Language",
+                "in": "header",
+                "description": "Preferred response language (ar, en, de)",
+                "required": false,
+                "schema": {
+                    "type": "string",
+                    "default": "ar",
+                    "enum": [
+                        "ar",
+                        "en",
+                        "de"
+                    ]
+                }
+            }
+        },
         "securitySchemes": {
-            "bearerAuth": {
+            "sanctum": {
                 "type": "http",
                 "bearerFormat": "Sanctum Personal Access Token",
                 "scheme": "bearer"
@@ -4537,6 +6044,14 @@
             "description": "Admin Geo"
         },
         {
+            "name": "Admin - Dashboard",
+            "description": "Admin - Dashboard"
+        },
+        {
+            "name": "Admin - I18N",
+            "description": "Admin - I18N"
+        },
+        {
             "name": "Admin - Metrics",
             "description": "Admin - Metrics"
         },
@@ -4547,6 +6062,10 @@
         {
             "name": "Admin Organizations",
             "description": "Admin Organizations"
+        },
+        {
+            "name": "Admin - Report Exports",
+            "description": "Admin - Report Exports"
         },
         {
             "name": "Admin - Security Monitoring",
@@ -4593,12 +6112,28 @@
             "description": "Profile"
         },
         {
+            "name": "Profile - Region Change Requests",
+            "description": "Profile - Region Change Requests"
+        },
+        {
             "name": "Meta",
             "description": "Meta"
         },
         {
+            "name": "Meta - I18N",
+            "description": "Meta - I18N"
+        },
+        {
             "name": "Organizations",
             "description": "Organizations"
+        },
+        {
+            "name": "Organizations - Invitations",
+            "description": "Organizations - Invitations"
+        },
+        {
+            "name": "Organizations - Members",
+            "description": "Organizations - Members"
         }
     ]
 }

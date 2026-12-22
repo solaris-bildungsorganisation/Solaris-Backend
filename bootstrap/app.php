@@ -20,6 +20,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();
 
+        $middleware->trustProxies(
+            at: array_filter(array_map('trim', explode(',', (string) env('TRUSTED_PROXIES', '')))),
+        );
         $middleware->alias([
             'session.valid' => EnsureSessionIsValid::class,
             'mfa.confirmed' => EnsureMfaConfirmed::class,

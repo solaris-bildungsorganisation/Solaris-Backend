@@ -22,7 +22,8 @@ class SessionService
             'ip_address' => $request->ip(),
             'user_agent' => $request->userAgent(),
             'last_activity_at' => now(),
-            'expires_at' => now()->addDays(config('solaris.session_lifetime_days')),
+            'expires_at' => $token->accessToken->expires_at
+    ?? now()->addDays((int) config('solaris.session_lifetime_days', 30)),
         ]);
     }
 
@@ -76,5 +77,9 @@ class SessionService
             ->when($keep, fn ($q) => $q->where('id', '!=', $keep->id))
             ->get()
             ->each(fn (UserSession $session) => $this->revoke($session, $by, $reason));
+    }
+    public function revokeAll(User $user, ?User $by, string $reason = 'security'): void
+    {
+        $this->revokeAllExcept($user, null, $by, $reason);
     }
 }

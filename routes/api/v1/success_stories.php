@@ -5,7 +5,7 @@ use App\Http\Controllers\Api\V1\Admin\SuccessStoryWorkflowController;
 use App\Http\Controllers\Api\V1\Content\SuccessStoryController as PublicSuccessStoryController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware('auth:sanctum')
+Route::middleware(['auth:sanctum', 'session.valid'])
     ->prefix('admin')
     ->group(function (): void {
         Route::apiResource('success-stories', AdminSuccessStoryController::class)

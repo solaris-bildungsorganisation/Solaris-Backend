@@ -5,50 +5,66 @@ namespace App\Policies;
 use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
-use Spatie\Permission\Exceptions\PermissionDoesNotExist;
 
 class OrganizationPolicy
 {
-    /**
-     * Determine whether the user can view any models.
-     */
-
-    private function allows(User $user, string $permission): bool
+    public function viewAny(User $user): Response
     {
-        try {
-            return $user->hasPermissionTo($permission, 'web');
-        } catch (PermissionDoesNotExist) {
-            return false;
+        return ScopeGuard::authorize(
+            $user,
+            'organizations.view_any',
+        );
+    }
+
+    public function view(User $user, Organization $organization): Response
+    {
+        return ScopeGuard::authorize(
+            $user,
+            'organizations.view',
+            $organization,
+            'organizations.view_any',
+        );
+    }
+
+    public function create(User $user): Response
+    {
+        return ScopeGuard::authorize(
+            $user,
+            'organizations.create',
+        );
+    }
+
+    public function update(User $user, Organization $organization): Response
+    {
+        if ($organization->status === 'archived') {
+            return Response::deny('لا يمكن تعديل مؤسسة مؤرشفة.');
         }
-    }
- public function viewAny(User $user): bool
-    {
-        return $this->allows($user, 'organizations.view_any');
+
+        return ScopeGuard::authorize(
+            $user,
+            'organizations.update',
+            $organization,
+            'organizations.view',
+        );
     }
 
-    public function view(User $user, Organization $organization): bool
+    public function updateStatus(User $user, Organization $organization): Response
     {
-        return $this->allows($user, 'organizations.view');
+        return ScopeGuard::authorize(
+            $user,
+            'organizations.update_status',
+            $organization,
+            'organizations.view',
+        );
     }
 
-    public function create(User $user): bool
+    public function verify(User $user, Organization $organization): Response
     {
-        return $this->allows($user, 'organizations.create');
-    }
-
-    public function update(User $user, Organization $organization): bool
-    {
-        return $organization->status !== 'archived'
-            && $this->allows($user, 'organizations.update');
-    }
-
-    public function updateStatus(User $user, Organization $organization): bool
-    {
-        return $this->allows($user, 'organizations.update_status');
-    }
-
-    public function verify(User $user, Organization $organization): bool
-    {
-        return $this->allows($user, 'organizations.verify');
+        return ScopeGuard::authorize(
+            $user,
+            'organizations.verify',
+            $organization,
+            'organizations.view',
+        );
     }
 }

@@ -36,7 +36,8 @@ class RoleAssignmentService
         private readonly AccessResolver $resolver,
         private readonly MfaGuard $mfa,
         private readonly PermissionRegistrar $registrar,
-    ) {}
+    ) {
+    }
 
     /** @throws RoleAssignmentException */
     public function assign(
@@ -61,7 +62,18 @@ class RoleAssignmentService
         });
 
         $this->flush($target);
-event(new UserRolesChanged($target->fresh(), 'assigned', $role->name, (int) $scope->getKey(), $actor->getKey()));
+
+        DB::afterCommit(function () use ($target, $role, $scope, $actor) {
+
+            event(new UserRolesChanged(
+                user: $target->fresh(),
+                action: 'assigned',
+                role: $role->name,
+                scopeId: (int) $scope->getKey(),
+                actorId: $actor->getKey(),
+            ));
+
+        });
     }
 
     /** @throws RoleAssignmentException */
@@ -79,7 +91,18 @@ event(new UserRolesChanged($target->fresh(), 'assigned', $role->name, (int) $sco
         });
 
         $this->flush($target);
-        event(new UserRolesChanged($target->fresh(), 'revoked', $role->name, (int) $scope->getKey(), $actor->getKey()));
+
+        DB::afterCommit(function () use ($target, $role, $scope, $actor) {
+
+            event(new UserRolesChanged(
+                user: $target->fresh(),
+                action: 'revoked',
+                role: $role->name,
+                scopeId: (int) $scope->getKey(),
+                actorId: $actor->getKey(),
+            ));
+
+        });
     }
 
     /** نفس فحوص assign دون كتابة — لـ FormRequest::authorize() أو لإظهار الأزرار. */
@@ -106,18 +129,29 @@ event(new UserRolesChanged($target->fresh(), 'assigned', $role->name, (int) $sco
         if ($role->name === RbacCatalog::SUPER_ADMIN) {
             throw new RoleAssignmentException(RoleAssignmentException::SUPER_ADMIN_SEEDER_ONLY);
         }
-        if (! $role->allowsScope($scope->type)) {
+        if (!$role->allowsScope($scope->type)) {
             throw new RoleAssignmentException(RoleAssignmentException::SCOPE_TYPE_NOT_ALLOWED, 422);
         }
 
         DB::transaction(function () use ($target, $role, $scope, $reason) {
             $this->write($target, $role, $scope, null, $reason, null);
             $this->audit(null, $target, $role, $scope, 'role_assigned', $reason);
+
+            DB::afterCommit(function () use ($target, $role, $scope) {
+                event(new UserRolesChanged(
+                    user: $target->fresh(),
+                    action: 'assigned',
+                    role: $role->name,
+                    scopeId: (int) $scope->getKey(),
+                    actorId: null,
+                ));
+            });
         });
 
         $this->flush($target);
         event(new UserRolesChanged($target->fresh(), 'assigned', $role->name, (int) $scope->getKey(), null));
     }
+
 
     /** يسحب الإسنادات المنتهية (expires_at) ويسجّل ذلك — مجدول يوميًا في routes/console.php. */
     public function pruneExpired(): int
@@ -186,16 +220,18 @@ event(new UserRolesChanged($target->fresh(), 'assigned', $role->name, (int) $sco
         $this->authorizeGrant($actor, $role, $scope, $permission);
 
         // إسناد داخل مؤسسة لعضو نشط فيها فقط
-        if ($permission === 'roles.assign' && $scope->type === AccessScope::TYPE_ORGANIZATION && ! OrganizationMembership::query()
-            ->where('organization_id', $scope->organization_id)
-            ->where('user_id', $target->getKey())
-            ->where('status', 'active')
-            ->exists()) {
+        if (
+            $permission === 'roles.assign' && $scope->type === AccessScope::TYPE_ORGANIZATION && !OrganizationMembership::query()
+                ->where('organization_id', $scope->organization_id)
+                ->where('user_id', $target->getKey())
+                ->where('status', 'active')
+                ->exists()
+        ) {
             throw new RoleAssignmentException(RoleAssignmentException::TARGET_NOT_MEMBER, 422);
         }
 
         // 6. MFA (D8: تحذير الآن، رفض بعد FA2)
-        if (! $this->mfa->allows($actor, $permission)) {
+        if (!$this->mfa->allows($actor, $permission)) {
             throw new RoleAssignmentException(RoleAssignmentException::MFA_REQUIRED);
         }
     }
@@ -208,23 +244,23 @@ event(new UserRolesChanged($target->fresh(), 'assigned', $role->name, (int) $sco
             throw new RoleAssignmentException(RoleAssignmentException::SUPER_ADMIN_SEEDER_ONLY);
         }
 
-        if ($permission === 'roles.assign' && ! $role->is_active) {
+        if ($permission === 'roles.assign' && !$role->is_active) {
             throw new RoleAssignmentException(RoleAssignmentException::ROLE_INACTIVE, 422);
         }
 
         // 2. نوع النطاق
-        if ($permission === 'roles.assign' && ! $role->allowsScope($scope->type)) {
+        if ($permission === 'roles.assign' && !$role->allowsScope($scope->type)) {
             throw new RoleAssignmentException(RoleAssignmentException::SCOPE_TYPE_NOT_ALLOWED, 422);
         }
 
         $access = $this->resolver->for($actor);
 
-        if (! $access->has($permission)) {
+        if (!$access->has($permission)) {
             throw new RoleAssignmentException(RoleAssignmentException::MISSING_PERMISSION);
         }
 
         // 3. نطاق الإسناد ⊆ نطاق المُسنِد — نجمع أدوار المُسنِد التي تمنح الصلاحية في نطاق يحتوي نطاق الإسناد
-        $granting = array_filter($access->roles, fn (array $r) => $r['counted']
+        $granting = array_filter($access->roles, fn(array $r) => $r['counted']
             && in_array($permission, $r['permissions'], true)
             && ScopeGuard::scopeWithin($scope, $access->scopes[$r['scope_id']]));
 
@@ -233,13 +269,13 @@ event(new UserRolesChanged($target->fresh(), 'assigned', $role->name, (int) $sco
         }
 
         // ورقة الإسناد: هل يحق لدور المُسنِد إسناد هذا الدور؟
-        $assignable = array_filter($granting, fn (array $r) => $this->mayAssign($r['name'], $role->name));
+        $assignable = array_filter($granting, fn(array $r) => $this->mayAssign($r['name'], $role->name));
         if ($assignable === []) {
             throw new RoleAssignmentException(RoleAssignmentException::ROLE_NOT_ASSIGNABLE);
         }
 
         // 1. الرتبة: أقل تمامًا من أعلى رتبة للمُسنِد في هذا النطاق
-        $actorRank = max(array_map(fn (array $r) => $r['rank'], $assignable));
+        $actorRank = max(array_map(fn(array $r) => $r['rank'], $assignable));
         if ($role->rank >= $actorRank) {
             throw new RoleAssignmentException(RoleAssignmentException::RANK_TOO_HIGH);
         }
@@ -250,7 +286,7 @@ event(new UserRolesChanged($target->fresh(), 'assigned', $role->name, (int) $sco
         $spec = RbacCatalog::assignableRoles()[$assignerRole] ?? [];
 
         if (($spec[0] ?? null) === '*') {
-            return ! in_array($role, $spec['except'] ?? [], true);
+            return !in_array($role, $spec['except'] ?? [], true);
         }
 
         return in_array($role, $spec, true);
@@ -282,12 +318,12 @@ event(new UserRolesChanged($target->fresh(), 'assigned', $role->name, (int) $sco
         if ($role->context_id !== null) {
             $context = UserContext::query()->firstOrNew(['user_id' => $target->getKey(), 'context_id' => $role->context_id]);
 
-            if (! $context->exists) {
-                $context->is_default = ! UserContext::query()->where('user_id', $target->getKey())->where('is_default', true)->exists();
+            if (!$context->exists) {
+                $context->is_default = !UserContext::query()->where('user_id', $target->getKey())->where('is_default', true)->exists();
                 $context->granted_by = $grantedBy;
             }
 
-            if (! $context->exists || $context->status !== 'active') {
+            if (!$context->exists || $context->status !== 'active') {
                 $context->status = 'active';
                 $context->activated_at = now();
                 $context->deactivated_at = null;
@@ -348,5 +384,126 @@ event(new UserRolesChanged($target->fresh(), 'assigned', $role->name, (int) $sco
         $this->registrar->forgetCachedPermissions();
         $this->resolver->flush();
         $target->unsetRelation('roles')->unsetRelation('permissions');
+    }
+    /**
+     * سحب أدوار العضو ضمن المؤسسة عند انتهاء العضوية.
+     *
+     * لا تُستخدم إلا من عمليات إدارة عضوية المؤسسة.
+     */
+    public function revokeOrganizationMembershipRoles(
+        User $actor,
+        User $target,
+        AccessScope $scope,
+        ?string $reason = null
+    ): void {
+        if ($scope->type !== AccessScope::TYPE_ORGANIZATION) {
+            throw new RoleAssignmentException(
+                RoleAssignmentException::SCOPE_TYPE_NOT_ALLOWED,
+                422
+            );
+        }
+
+        if (!$this->mfa->allows($actor, 'roles.revoke')) {
+            throw new RoleAssignmentException(
+                RoleAssignmentException::MFA_REQUIRED
+            );
+        }
+        $access = $this->resolver->for($actor);
+
+        $canRevokeInScope = collect($access->roles)->contains(
+            function (array $role) use ($access, $scope) {
+                return $role['counted']
+                    && in_array('roles.revoke', $role['permissions'], true)
+                    && isset($access->scopes[$role['scope_id']])
+                    && ScopeGuard::scopeWithin(
+                        $scope,
+                        $access->scopes[$role['scope_id']]
+                    );
+            }
+        );
+
+        if (!$canRevokeInScope) {
+            throw new RoleAssignmentException(
+                RoleAssignmentException::SCOPE_OUTSIDE_ASSIGNER
+            );
+        }
+        $table = config('permission.table_names');
+        $morphKey = config('permission.column_names.model_morph_key');
+
+        DB::transaction(function () use ($actor, $target, $scope, $table, $morphKey, $reason) {
+            $assignments = DB::table($table['model_has_roles'])
+                ->where('model_type', $target->getMorphClass())
+                ->where($morphKey, $target->getKey())
+                ->where('scope_id', $scope->getKey())
+                ->lockForUpdate()
+                ->get();
+
+            foreach ($assignments as $assignment) {
+                $role = Role::query()->find($assignment->role_id);
+
+                if (!$role) {
+                    continue;
+                }
+
+                $this->assignmentQuery($target, $role, $scope)->delete();
+
+                $this->audit(
+                    $actor,
+                    $target,
+                    $role,
+                    $scope,
+                    'role_revoked',
+                    $reason ?? 'Organization membership ended'
+                );
+            }
+        });
+
+        $this->flush($target);
+    }
+    /** @throws RoleAssignmentException */
+    public function assignForAcceptedInvitation(
+        User $inviter,
+        User $recipient,
+        Role $role,
+        AccessScope $scope,
+        ?string $reason = null,
+        ?CarbonInterface $expiresAt = null
+    ): void {
+        if ($role->name === RbacCatalog::SUPER_ADMIN) {
+            throw new RoleAssignmentException(RoleAssignmentException::SUPER_ADMIN_SEEDER_ONLY);
+        }
+
+        if (!$role->is_active) {
+            throw new RoleAssignmentException(RoleAssignmentException::ROLE_INACTIVE, 422);
+        }
+
+        if (!$role->allowsScope($scope->type)) {
+            throw new RoleAssignmentException(RoleAssignmentException::SCOPE_TYPE_NOT_ALLOWED, 422);
+        }
+
+        $reasonText = $reason ?? 'Accepted organization invitation';
+
+        DB::transaction(function () use ($inviter, $recipient, $role, $scope, $reasonText, $expiresAt) {
+            $this->write(
+                target: $recipient,
+                role: $role,
+                scope: $scope,
+                grantedBy: $inviter->getKey(),
+                reason: $reasonText,
+                expiresAt: $expiresAt,
+            );
+
+            $this->audit(
+                actor: $inviter,
+                target: $recipient,
+                role: $role,
+                scope: $scope,
+                event: 'role_assigned',
+                reason: $reasonText,
+                expiresAt: $expiresAt,
+            );
+        });
+
+        $this->flush($recipient);
     }
 }

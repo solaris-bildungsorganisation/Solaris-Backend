@@ -12,6 +12,7 @@ use App\Models\OrganizationMembership;
 use App\Services\OrganizationService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use App\Policies\ScopeGuard;
 use OpenApi\Attributes as OA;
 class OrganizationController extends Controller
 {
@@ -61,7 +62,11 @@ class OrganizationController extends Controller
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
         ]);
 
-        $query = Organization::query()->withCount('members');
+       $query = ScopeGuard::visibleTo(
+    Organization::query()->withCount('members'),
+    $request->user(),
+    'organizations.view_any',
+);
 
         foreach ([
             'type' => 'type',
