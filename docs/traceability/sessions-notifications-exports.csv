@@ -1,0 +1,9 @@
+requirement,endpoints,test_file,status
+FR-AUTH-024,GET /api/v1/me/sessions,tests/Feature/Api/V1/Me/SessionEndpointsTest.php,منجز
+FR-AUTH-025,DELETE /api/v1/me/sessions/{session},tests/Feature/Api/V1/Me/SessionEndpointsTest.php,منجز
+FR-AUTH-026,DELETE /api/v1/me/sessions/others,tests/Feature/Api/V1/Me/SessionEndpointsTest.php,منجز
+FR-COM-001..006,GET /api/v1/me/notifications; GET /api/v1/me/notifications/unread-count,tests/Feature/Api/V1/Me/NotificationTest.php,منجز
+FR-COM-007,لا يوجد (الجدول والـ Service جاهزة بدون Endpoint),لا يوجد,جزئي
+FR-ADMIN-010,GET|POST /api/v1/admin/report-exports; GET /api/v1/admin/report-exports/{export}; GET /api/v1/admin/report-exports/{export}/download,tests/Feature/Api/V1/Admin/ReportExportEndpointsTest.php; tests/Feature/Api/V1/Admin/ReportExportTest.php,منجز
+FR-ADMIN-012,cleanup:reports (مهمة مجدولة),لا يوجد,جزئي
+NFR-SEC,PUT /api/v1/me/password; DELETE /api/v1/me/sessions/others,tests/Feature/Api/V1/Me/SessionEndpointsTest.php,جزئي
