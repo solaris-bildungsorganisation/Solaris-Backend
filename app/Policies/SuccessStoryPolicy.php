@@ -12,8 +12,6 @@ use Illuminate\Auth\Access\Response;
  */
 class SuccessStoryPolicy
 {
-    private const PUBLISHABLE_CONSENT = ['granted', 'not_required'];
-
     /** قائمة الإدارة؛ يطبّق Controller ScopeGuard::visibleTo() على النتائج. */
     public function viewAny(User $user): Response
     {
@@ -43,40 +41,28 @@ class SuccessStoryPolicy
     }
 
     /** تفحص Service السجل الحالي والنطاق الجديد المقترح قبل الحفظ. */
-   public function update(User $user, SuccessStory $story): Response
-{
-    $decision = ScopeGuard::authorize(
-        $user,
-        'success_stories.manage',
-        $story,
-    );
-
-    if ($decision->denied()) {
-        return $decision;
-    }
-
-    if ($story->status === 'published') {
-        return Response::deny(
-            'لا يمكن تعديل قصة منشورة. استخدم مسار المراجعة والنشر المعتمد.',
+    public function update(User $user, SuccessStory $story): Response
+    {
+        return ScopeGuard::authorize(
+            $user,
+            'success_stories.manage',
+            $story,
         );
     }
 
-    return $decision;
-}
+    public function delete(User $user, SuccessStory $story): Response
+    {
+        $permission = $story->status === 'published'
+            ? 'success_stories.publish'
+            : 'success_stories.manage';
 
-   public function delete(User $user, SuccessStory $story): Response
-{
-    $permission = $story->status === 'published'
-        ? 'success_stories.publish'
-        : 'success_stories.manage';
-
-    return ScopeGuard::authorize(
-        $user,
-        $permission,
-        $story,
-        'success_stories.manage',
-    );
-}
+        return ScopeGuard::authorize(
+            $user,
+            $permission,
+            $story,
+            'success_stories.manage',
+        );
+    }
 
     public function recordConsent(User $user, SuccessStory $story): Response
     {
@@ -119,25 +105,6 @@ class SuccessStoryPolicy
         if ($story->lastEditorId() === (int) $user->getKey()) {
             return Response::deny(
                 'لا يجوز لآخر من عدّل القصة نشرها بنفسه.'
-            );
-        }
-
-        if (! in_array(
-            $story->consent_status,
-            self::PUBLISHABLE_CONSENT,
-            true,
-        )) {
-            return Response::deny(
-                'لا يمكن النشر قبل تسجيل موافقة صالحة.'
-            );
-        }
-
-        if (
-            $story->consent_status === 'not_required'
-            && $story->subject_user_id !== null
-        ) {
-            return Response::deny(
-                'لا يمكن اختيار not_required مع وجود صاحب للقصة.'
             );
         }
 
