@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\RegisterRequest;
+use App\Events\UserRegistered;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -124,6 +125,10 @@ class RegisterController extends Controller
 
         $typeRequest->status = 'under_review';
         $typeRequest->save();
+
+        // AUTH-09 (FR-AUTH-011): يُطلق بعد نجاح إنشاء الحساب ليرسل مستمع
+        // SendEmailVerificationCode رمز التفعيل تلقائيًا عبر NotificationService.
+        UserRegistered::dispatch($user);
 
         return $user;
     });

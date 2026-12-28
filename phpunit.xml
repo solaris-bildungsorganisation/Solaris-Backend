@@ -44,5 +44,9 @@
         <server name="MAIL_MAILER" value="array" force="true"/>
         <server name="QUEUE_CONNECTION" value="sync" force="true"/>
         <server name="SESSION_DRIVER" value="array" force="true"/>
+        <!-- AUTH-09: رفع حد throttle:code-auth في الاختبارات حتى لا يتعارض مع
+             حالات المحاولات الخمس المتتالية (حد الإرسال المنطقي 3/10 دقائق
+             مطبق داخل الـ Controller ويُختبر مستقلًا، وهذا حد الـ HTTP الفيزيائي فقط). -->
+        <env name="RATE_LIMIT_CODE" value="60"/>
     </php>
 </phpunit>

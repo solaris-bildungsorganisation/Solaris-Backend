@@ -10,11 +10,17 @@ class VerificationCodeService
 {
     private const PURPOSE = 'password_reset';
 
+    /** AUTH-09 (FR-AUTH-011): رموز تفعيل البريد. */
+    public const PURPOSE_EMAIL_VERIFICATION = 'email_verification';
+
     private const MAX_ATTEMPTS = 5;
 
     private const CODE_LENGTH = 6;
 
     /**
+     * إصدار رمز تحقق. الـ purpose الافتراضي password_reset (سلوك الموجود لا يتغير)؛
+     * AUTH-09 يمرر email_verification صراحةً.
+     *
      * @return array{verificationCode: VerificationCode, code: string}
      */
     public function issue(
@@ -22,6 +28,7 @@ class VerificationCodeService
         string $destination,
         ?int $userId = null,
         ?string $ipAddress = null,
+        string $purpose = self::PURPOSE,
     ): array {
         $code = (string) random_int(
             10 ** (self::CODE_LENGTH - 1),
@@ -30,12 +37,12 @@ class VerificationCodeService
 
         $codeHash = Hash::make($code);
 
-        $verificationCode = DB::transaction(function () use ($channel, $destination, $userId, $ipAddress, $codeHash): VerificationCode {
+        $verificationCode = DB::transaction(function () use ($channel, $destination, $userId, $ipAddress, $codeHash, $purpose): VerificationCode {
             // R05-04: إصدار رمز جديد يلغي الرموز السابقة، فلا تتراكم محاولات التخمين.
             if ($userId !== null) {
                 VerificationCode::query()
                     ->where('user_id', $userId)
-                    ->where('purpose', self::PURPOSE)
+                    ->where('purpose', $purpose)
                     ->usable()
                     ->update(['consumed_at' => now()]);
             }
@@ -44,7 +51,7 @@ class VerificationCodeService
                 'user_id' => $userId,
                 'channel' => $channel,
                 'destination' => $destination,
-                'purpose' => self::PURPOSE,
+                'purpose' => $purpose,
                 'code_hash' => $codeHash,
                 'max_attempts' => self::MAX_ATTEMPTS,
                 'expires_at' => now()->addMinutes(10),
@@ -66,7 +73,7 @@ class VerificationCodeService
                 ->lockForUpdate()
                 ->first();
 
-            if (! $lockedCode || $lockedCode->purpose !== self::PURPOSE) {
+            if (! $lockedCode || ! in_array($lockedCode->purpose, [self::PURPOSE, self::PURPOSE_EMAIL_VERIFICATION], true)) {
                 return false;
             }
 
