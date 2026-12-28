@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureEmailIsVerified;
 use App\Http\Middleware\EnsureMfaConfirmed;
 use App\Http\Middleware\EnsureSessionIsValid;
 use App\Http\Middleware\ResolveAccessScope;
@@ -25,6 +26,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'session.valid' => EnsureSessionIsValid::class,
             'mfa.confirmed' => EnsureMfaConfirmed::class,
             'scope.resolve' => ResolveAccessScope::class,
+            // AUTH-09: مسجّل فقط — غير مفروض على أي مسار في هذه المرحلة.
+            'verified.api' => EnsureEmailIsVerified::class,
         ]);
 
         // B4: كل طلب API يضبط نطاق الصلاحيات (العام افتراضيًا أو active_scope_id من الجلسة).
