@@ -21,6 +21,18 @@ Route::middleware(['auth:sanctum', 'session.valid'])->group(function () {
     Route::get('/me/account-type-requests', [ProfileController::class, 'accountTypeRequests']);
     Route::delete('/me/account-type-requests/{uuid}', [ProfileController::class, 'cancelAccountTypeRequest']);
 
-    Route::get('/me/account-type-requests', [AccountTypeRequestController::class, 'index']);
-    Route::delete('/me/account-type-requests/{uuid}', [AccountTypeRequestController::class, 'destroy']);
+    Route::post('/me/account-type-requests', [
+        AccountTypeRequestController::class,
+        'store',
+    ]);
+
+    Route::get('/me/account-type-requests', [
+        AccountTypeRequestController::class,
+        'index',
+    ]);
+
+    Route::delete('/me/account-type-requests/{uuid}', [
+        AccountTypeRequestController::class,
+        'destroy',
+    ]);
 });

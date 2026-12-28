@@ -206,42 +206,6 @@
                         "bearerAuth": []
                     }
                 ]
-            },
-            "post": {
-                "tags": [
-                    "Admin Geo"
-                ],
-                "summary": "إنشاء دولة",
-                "operationId": "adminCountriesStore",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "201": {
-                        "description": "تم إنشاء الدولة"
-                    },
-                    "401": {
-                        "description": "غير مصادق"
-                    },
-                    "403": {
-                        "description": "لا توجد صلاحية"
-                    },
-                    "422": {
-                        "description": "مدخلات غير صحيحة"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
             }
         },
         "/v1/admin/countries/{country}": {
@@ -267,79 +231,6 @@
                     },
                     "404": {
                         "description": "غير موجودة"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            },
-            "delete": {
-                "tags": [
-                    "Admin Geo"
-                ],
-                "summary": "حذف أو تعطيل دولة مستخدمة",
-                "operationId": "adminCountriesDestroy",
-                "parameters": [
-                    {
-                        "name": "country",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "حُذفت الدولة أو عُطلت إذا كانت مستخدمة"
-                    },
-                    "403": {
-                        "description": "لا توجد صلاحية"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            },
-            "patch": {
-                "tags": [
-                    "Admin Geo"
-                ],
-                "summary": "تعديل دولة",
-                "operationId": "adminCountriesUpdate",
-                "parameters": [
-                    {
-                        "name": "country",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "تم التعديل"
-                    },
-                    "403": {
-                        "description": "لا توجد صلاحية"
-                    },
-                    "422": {
-                        "description": "مدخلات غير صحيحة"
                     }
                 },
                 "security": [
@@ -1238,17 +1129,90 @@
                 "tags": [
                     "Admin Geo"
                 ],
-                "summary": "عرض سياسات المناطق ضمن النطاق",
+                "summary": "عرض سياسات المناطق ضمن النطاق المسموح",
                 "operationId": "adminRegionPoliciesIndex",
+                "parameters": [
+                    {
+                        "name": "policy_key",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "courses.free_access",
+                            "maxLength": 80
+                        }
+                    },
+                    {
+                        "name": "country_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "nullable": true
+                        }
+                    },
+                    {
+                        "name": "region_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "nullable": true
+                        }
+                    },
+                    {
+                        "name": "is_active",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 20,
+                            "maximum": 100,
+                            "minimum": 1
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
-                        "description": "صفحة السياسات"
+                        "description": "قائمة مرقمة بسياسات المناطق"
                     },
                     "401": {
-                        "description": "غير مصادق"
+                        "description": "غير مصادق",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
                     },
                     "403": {
-                        "description": "لا توجد صلاحية"
+                        "description": "لا توجد صلاحية",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "فلاتر غير صالحة",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
                     }
                 },
                 "security": [
@@ -1268,7 +1232,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "type": "object"
+                                "$ref": "#/components/schemas/StoreRegionAccessPolicyRequest"
                             }
                         }
                     }
@@ -1277,11 +1241,35 @@
                     "201": {
                         "description": "تم إنشاء السياسة"
                     },
+                    "401": {
+                        "description": "غير مصادق",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
                     "403": {
-                        "description": "الصلاحية أو MFA غير متحققين"
+                        "description": "الصلاحية أو شرط MFA غير متحقق",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
                     },
                     "422": {
-                        "description": "مدخلات غير صحيحة"
+                        "description": "المدخلات أو النطاق غير صالح",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
                     }
                 },
                 "security": [
@@ -1310,13 +1298,37 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "تم الحذف"
+                        "description": "تم حذف السياسة"
+                    },
+                    "401": {
+                        "description": "غير مصادق",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
                     },
                     "403": {
-                        "description": "الصلاحية أو MFA غير متحققين"
+                        "description": "لا توجد صلاحية",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
                     },
                     "404": {
-                        "description": "غير موجودة"
+                        "description": "السياسة غير موجودة أو خارج النطاق",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
                     }
                 },
                 "security": [
@@ -1346,23 +1358,54 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "type": "object"
+                                "$ref": "#/components/schemas/UpdateRegionAccessPolicyRequest"
                             }
                         }
                     }
                 },
                 "responses": {
                     "200": {
-                        "description": "تم التعديل"
+                        "description": "تم تعديل السياسة"
+                    },
+                    "401": {
+                        "description": "غير مصادق",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
                     },
                     "403": {
-                        "description": "الصلاحية أو MFA غير متحققين"
+                        "description": "الصلاحية أو شرط MFA غير متحقق",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
                     },
                     "404": {
-                        "description": "غير موجودة"
+                        "description": "السياسة غير موجودة أو خارج النطاق",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
                     },
                     "422": {
-                        "description": "مدخلات غير صحيحة"
+                        "description": "المدخلات أو النطاق غير صالح",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
                     }
                 },
                 "security": [
@@ -1519,39 +1562,6 @@
                         "bearerAuth": []
                     }
                 ]
-            },
-            "post": {
-                "tags": [
-                    "Admin Geo"
-                ],
-                "summary": "إنشاء منطقة",
-                "operationId": "adminRegionsStore",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "201": {
-                        "description": "تم إنشاء المنطقة"
-                    },
-                    "403": {
-                        "description": "لا توجد صلاحية"
-                    },
-                    "422": {
-                        "description": "مدخلات غير صحيحة"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
             }
         },
         "/v1/admin/regions/{region}": {
@@ -1577,79 +1587,6 @@
                     },
                     "404": {
                         "description": "غير موجودة"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            },
-            "delete": {
-                "tags": [
-                    "Admin Geo"
-                ],
-                "summary": "حذف أو تعطيل منطقة مستخدمة",
-                "operationId": "adminRegionsDestroy",
-                "parameters": [
-                    {
-                        "name": "region",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "حُذفت المنطقة أو عُطلت"
-                    },
-                    "403": {
-                        "description": "لا توجد صلاحية"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            },
-            "patch": {
-                "tags": [
-                    "Admin Geo"
-                ],
-                "summary": "تعديل منطقة",
-                "operationId": "adminRegionsUpdate",
-                "parameters": [
-                    {
-                        "name": "region",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "تم التعديل"
-                    },
-                    "403": {
-                        "description": "لا توجد صلاحية"
-                    },
-                    "422": {
-                        "description": "مدخلات غير صحيحة"
                     }
                 },
                 "security": [
@@ -2247,10 +2184,24 @@
                         "description": "Success story list"
                     },
                     "401": {
-                        "description": "Unauthenticated"
+                        "description": "Unauthenticated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
                     },
                     "403": {
-                        "description": "Permission denied"
+                        "description": "Permission denied",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
                     }
                 },
                 "security": [
@@ -2270,7 +2221,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "type": "object"
+                                "$ref": "#/components/schemas/CreateSuccessStoryRequest"
                             }
                         }
                     }
@@ -2280,13 +2231,34 @@
                         "description": "Draft created"
                     },
                     "401": {
-                        "description": "Unauthenticated"
+                        "description": "Unauthenticated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
                     },
                     "403": {
-                        "description": "Permission or scope denied"
+                        "description": "Permission or scope denied",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
                     },
                     "422": {
-                        "description": "Invalid input"
+                        "description": "Invalid input",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
                     }
                 },
                 "security": [
@@ -2319,13 +2291,34 @@
                         "description": "Success story data"
                     },
                     "401": {
-                        "description": "Unauthenticated"
+                        "description": "Unauthenticated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
                     },
                     "403": {
-                        "description": "Permission denied"
+                        "description": "Permission denied",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
                     },
                     "404": {
-                        "description": "Story not found or outside scope"
+                        "description": "Story not found or outside scope",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
                     }
                 },
                 "security": [
@@ -2356,7 +2349,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "type": "object"
+                                "$ref": "#/components/schemas/UpdateSuccessStoryRequest"
                             }
                         }
                     }
@@ -2365,14 +2358,45 @@
                     "200": {
                         "description": "Story updated"
                     },
+                    "401": {
+                        "description": "Unauthenticated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
                     "403": {
-                        "description": "Permission denied"
+                        "description": "Permission denied",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
                     },
                     "404": {
-                        "description": "Story not found or outside scope"
+                        "description": "Story not found or outside scope",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
                     },
                     "422": {
-                        "description": "Invalid input or protected fields"
+                        "description": "Invalid input or protected fields",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
                     }
                 },
                 "security": [
@@ -2402,11 +2426,35 @@
                     "204": {
                         "description": "Story soft-deleted"
                     },
+                    "401": {
+                        "description": "Unauthenticated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
                     "403": {
-                        "description": "Permission denied"
+                        "description": "Permission denied",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
                     },
                     "404": {
-                        "description": "Story not found or outside scope"
+                        "description": "Story not found or outside scope",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
                     }
                 },
                 "security": [
@@ -2437,7 +2485,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "type": "object"
+                                "$ref": "#/components/schemas/UpdateSuccessStoryRequest"
                             }
                         }
                     }
@@ -2446,14 +2494,45 @@
                     "200": {
                         "description": "Story updated"
                     },
+                    "401": {
+                        "description": "Unauthenticated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
                     "403": {
-                        "description": "Permission denied"
+                        "description": "Permission denied",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
                     },
                     "404": {
-                        "description": "Story not found or outside scope"
+                        "description": "Story not found or outside scope",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
                     },
                     "422": {
-                        "description": "Invalid input or protected fields"
+                        "description": "Invalid input or protected fields",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
                     }
                 },
                 "security": [
@@ -2492,6 +2571,7 @@
                                 "properties": {
                                     "consent_status": {
                                         "type": "string",
+                                        "example": "granted",
                                         "enum": [
                                             "granted",
                                             "not_required",
@@ -2500,6 +2580,9 @@
                                     }
                                 },
                                 "type": "object"
+                            },
+                            "example": {
+                                "consent_status": "granted"
                             }
                         }
                     }
@@ -2509,16 +2592,44 @@
                         "description": "Consent recorded"
                     },
                     "401": {
-                        "description": "Unauthenticated"
+                        "description": "Unauthenticated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
                     },
                     "403": {
-                        "description": "Permission denied"
+                        "description": "Permission denied",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
                     },
                     "404": {
-                        "description": "Story not found or outside scope"
+                        "description": "Story not found or outside scope",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
                     },
                     "422": {
-                        "description": "Invalid consent value or combination"
+                        "description": "Invalid consent value or combination",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
                     }
                 },
                 "security": [
@@ -2550,14 +2661,45 @@
                     "200": {
                         "description": "Story submitted for review"
                     },
+                    "401": {
+                        "description": "Unauthenticated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
                     "403": {
-                        "description": "Permission denied"
+                        "description": "Permission denied",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
                     },
                     "404": {
-                        "description": "Story not found or outside scope"
+                        "description": "Story not found or outside scope",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
                     },
                     "422": {
-                        "description": "Invalid status transition"
+                        "description": "Invalid status transition",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
                     }
                 },
                 "security": [
@@ -2589,14 +2731,45 @@
                     "200": {
                         "description": "Story published"
                     },
+                    "401": {
+                        "description": "Unauthenticated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
                     "403": {
-                        "description": "Permission denied or author attempted self-publication"
+                        "description": "Permission denied or author attempted self-publication",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
                     },
                     "404": {
-                        "description": "Story not found or outside scope"
+                        "description": "Story not found or outside scope",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
                     },
                     "422": {
-                        "description": "Story not under review or consent invalid"
+                        "description": "Story not under review or consent invalid",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
                     }
                 },
                 "security": [
@@ -2628,14 +2801,206 @@
                     "200": {
                         "description": "Story archived"
                     },
+                    "401": {
+                        "description": "Unauthenticated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
                     "403": {
-                        "description": "Permission denied"
+                        "description": "Permission denied",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
                     },
                     "404": {
-                        "description": "Story not found or outside scope"
+                        "description": "Story not found or outside scope",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
                     },
                     "422": {
-                        "description": "Story already archived"
+                        "description": "Story already archived",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/v1/admin/system/status": {
+            "get": {
+                "tags": [
+                    "Admin - System"
+                ],
+                "summary": "حالة النظام بنظرة واحدة للمسؤولين",
+                "description": "Requires the dashboard.view permission. فحص قاعدة البيانات مع زمن الاستجابة، وفحص الكاش بدورة كاملة (كتابة ثم قراءة ثم حذف)، وعدد المهام المنتظرة في طوابير notifications وreports وdefault، وعدد المهام الفاشلة، مع نسخة التطبيق والبيئة والوقت. فشل أي فحص يظهر down والحالة العامة degraded والرد يبقى 200. لا يُعاد أي قدر حساس؛ الأخطاء تُسجَّل في الـ log فقط.",
+                "operationId": "adminSystemStatus",
+                "responses": {
+                    "200": {
+                        "description": "حالة النظام — ok أو degraded، والرد 200 في الحالتين",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "required": [
+                                                "status",
+                                                "checks",
+                                                "application"
+                                            ],
+                                            "properties": {
+                                                "status": {
+                                                    "type": "string",
+                                                    "example": "ok",
+                                                    "enum": [
+                                                        "ok",
+                                                        "degraded"
+                                                    ]
+                                                },
+                                                "checks": {
+                                                    "required": [
+                                                        "database",
+                                                        "cache",
+                                                        "queues",
+                                                        "failed_jobs"
+                                                    ],
+                                                    "properties": {
+                                                        "database": {
+                                                            "properties": {
+                                                                "status": {
+                                                                    "type": "string",
+                                                                    "example": "ok",
+                                                                    "enum": [
+                                                                        "ok",
+                                                                        "down"
+                                                                    ]
+                                                                },
+                                                                "latency_ms": {
+                                                                    "type": "integer",
+                                                                    "example": 3
+                                                                }
+                                                            },
+                                                            "type": "object"
+                                                        },
+                                                        "cache": {
+                                                            "properties": {
+                                                                "status": {
+                                                                    "type": "string",
+                                                                    "example": "ok",
+                                                                    "enum": [
+                                                                        "ok",
+                                                                        "down"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "type": "object"
+                                                        },
+                                                        "queues": {
+                                                            "properties": {
+                                                                "status": {
+                                                                    "type": "string",
+                                                                    "example": "ok",
+                                                                    "enum": [
+                                                                        "ok",
+                                                                        "down"
+                                                                    ]
+                                                                },
+                                                                "pending": {
+                                                                    "properties": {
+                                                                        "default": {
+                                                                            "type": "integer",
+                                                                            "example": 0
+                                                                        },
+                                                                        "notifications": {
+                                                                            "type": "integer",
+                                                                            "example": 2
+                                                                        },
+                                                                        "reports": {
+                                                                            "type": "integer",
+                                                                            "example": 0
+                                                                        }
+                                                                    },
+                                                                    "type": "object"
+                                                                }
+                                                            },
+                                                            "type": "object"
+                                                        },
+                                                        "failed_jobs": {
+                                                            "properties": {
+                                                                "status": {
+                                                                    "type": "string",
+                                                                    "example": "ok",
+                                                                    "enum": [
+                                                                        "ok",
+                                                                        "down"
+                                                                    ]
+                                                                },
+                                                                "count": {
+                                                                    "type": "integer",
+                                                                    "example": 0
+                                                                }
+                                                            },
+                                                            "type": "object"
+                                                        }
+                                                    },
+                                                    "type": "object"
+                                                },
+                                                "application": {
+                                                    "properties": {
+                                                        "version": {
+                                                            "type": "string",
+                                                            "example": "1.0.0"
+                                                        },
+                                                        "environment": {
+                                                            "type": "string",
+                                                            "example": "production"
+                                                        },
+                                                        "time": {
+                                                            "type": "string",
+                                                            "example": "2026-12-15T10:30:00+02:00"
+                                                        }
+                                                    },
+                                                    "type": "object"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated."
+                    },
+                    "403": {
+                        "description": "Missing dashboard.view permission."
                     }
                 },
                 "security": [
@@ -3504,14 +3869,213 @@
                     "Profile - Account Type Requests"
                 ],
                 "summary": "عرض طلبات المستخدم الحالية وحالتها",
-                "description": "يعرض قائمة بطلبات أنواع الحسابات الخاصة بالمستخدم الحالي مع حالتها.",
+                "description": "يعرض طلبات المستخدم الحالي مع إمكانية التصفية حسب الحالة وترقيم الصفحات.",
                 "operationId": "b2ac2ece51bd2c75f449a53221ae476c",
+                "parameters": [
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "pending",
+                                "under_review",
+                                "approved",
+                                "rejected",
+                                "cancelled"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 15,
+                            "maximum": 100,
+                            "minimum": 1
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
-                        "description": "تم جلب الطلبات بنجاح"
+                        "description": "قائمة مرقمة بطلبات المستخدم",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "properties": {
+                                                    "uuid": {
+                                                        "type": "string",
+                                                        "example": "550e8400-e29b-41d4-a716-446655440000"
+                                                    },
+                                                    "status": {
+                                                        "type": "string",
+                                                        "example": "pending",
+                                                        "enum": [
+                                                            "pending",
+                                                            "under_review",
+                                                            "approved",
+                                                            "rejected",
+                                                            "cancelled"
+                                                        ]
+                                                    }
+                                                },
+                                                "type": "object"
+                                            }
+                                        },
+                                        "links": {
+                                            "properties": {
+                                                "first": {
+                                                    "type": "string",
+                                                    "nullable": true
+                                                },
+                                                "last": {
+                                                    "type": "string",
+                                                    "nullable": true
+                                                },
+                                                "prev": {
+                                                    "type": "string",
+                                                    "nullable": true
+                                                },
+                                                "next": {
+                                                    "type": "string",
+                                                    "nullable": true
+                                                }
+                                            },
+                                            "type": "object"
+                                        },
+                                        "meta": {
+                                            "properties": {
+                                                "current_page": {
+                                                    "type": "integer",
+                                                    "example": 1
+                                                },
+                                                "last_page": {
+                                                    "type": "integer",
+                                                    "example": 3
+                                                },
+                                                "per_page": {
+                                                    "type": "integer",
+                                                    "example": 15
+                                                },
+                                                "total": {
+                                                    "type": "integer",
+                                                    "example": 42
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                },
+                                "example": {
+                                    "success": true,
+                                    "data": [],
+                                    "links": {
+                                        "first": "https://example.test/api/v1/me/account-type-requests?page=1",
+                                        "last": "https://example.test/api/v1/me/account-type-requests?page=3",
+                                        "prev": null,
+                                        "next": "https://example.test/api/v1/me/account-type-requests?page=2"
+                                    },
+                                    "meta": {
+                                        "current_page": 1,
+                                        "last_page": 3,
+                                        "per_page": 15,
+                                        "total": 42
+                                    }
+                                }
+                            }
+                        }
                     },
                     "401": {
                         "description": "غير مصرح"
+                    },
+                    "403": {
+                        "description": "لا يملك المستخدم صلاحية عرض طلباته"
+                    },
+                    "422": {
+                        "description": "قيمة فلتر أو ترقيم صفحات غير صالحة"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Profile - Account Type Requests"
+                ],
+                "summary": "إرسال طلب جديد لنوع حساب",
+                "description": "ينشئ طلبًا بحالة pending. يرفض طلبًا مفتوحًا مطابقًا للدور والنطاق نفسه.",
+                "operationId": "896bba7cd429ab7d5eef9c55c0c0248f",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "requested_role_id",
+                                    "purpose"
+                                ],
+                                "properties": {
+                                    "requested_role_id": {
+                                        "type": "integer",
+                                        "example": 12
+                                    },
+                                    "organization_id": {
+                                        "type": "integer",
+                                        "example": 7,
+                                        "nullable": true
+                                    },
+                                    "region_id": {
+                                        "type": "integer",
+                                        "example": 3,
+                                        "nullable": true
+                                    },
+                                    "purpose": {
+                                        "type": "string",
+                                        "example": "أحتاج إلى هذا الدور لإدارة أنشطة المنظمة.",
+                                        "maxLength": 5000
+                                    },
+                                    "attachments": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "example": [
+                                            "documents/proof.pdf"
+                                        ]
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "تم إنشاء الطلب"
+                    },
+                    "401": {
+                        "description": "غير مصرح"
+                    },
+                    "403": {
+                        "description": "لا يملك المستخدم صلاحية إنشاء طلب"
+                    },
+                    "422": {
+                        "description": "البيانات غير صالحة أو يوجد طلب مفتوح مطابق"
                     }
                 },
                 "security": [
@@ -3527,7 +4091,7 @@
                     "Profile - Account Type Requests"
                 ],
                 "summary": "إلغاء طلب ما زال pending فقط",
-                "description": "إلغاء طلب نوع الحساب بشرط أن يكون ما زال في حالة pending.",
+                "description": "يلغي طلب نوع الحساب إذا كان مملوكًا للمستخدم الحالي وما زال pending.",
                 "operationId": "5f85cc5d32db955d27b3d0ad53ab52c1",
                 "parameters": [
                     {
@@ -3544,14 +4108,17 @@
                     "200": {
                         "description": "تم إلغاء الطلب بنجاح"
                     },
-                    "422": {
-                        "description": "لا يمكن إلغاء الطلب لأنه لم يعد في حالة pending"
+                    "401": {
+                        "description": "غير مصرح"
+                    },
+                    "403": {
+                        "description": "لا يملك المستخدم صلاحية الإلغاء"
                     },
                     "404": {
                         "description": "الطلب غير موجود أو لا يخص المستخدم"
                     },
-                    "401": {
-                        "description": "غير مصرح"
+                    "422": {
+                        "description": "الطلب لم يعد pending"
                     }
                 },
                 "security": [
@@ -4661,10 +5228,98 @@
                     "Meta"
                 ],
                 "summary": "الدول النشطة",
+                "description": "يعرض الدول النشطة مع بحث بالاسم أو رمز الدولة وترقيم موحد.",
                 "operationId": "metaCountriesIndex",
+                "parameters": [
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "SY",
+                            "maxLength": 100
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 15,
+                            "maximum": 100,
+                            "minimum": 1
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
-                        "description": "قائمة الدول النشطة"
+                        "description": "قائمة الدول النشطة مع بيانات الترقيم",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object"
+                                            }
+                                        },
+                                        "links": {
+                                            "type": "object"
+                                        },
+                                        "meta": {
+                                            "properties": {
+                                                "current_page": {
+                                                    "type": "integer",
+                                                    "example": 1
+                                                },
+                                                "last_page": {
+                                                    "type": "integer",
+                                                    "example": 4
+                                                },
+                                                "per_page": {
+                                                    "type": "integer",
+                                                    "example": 15
+                                                },
+                                                "total": {
+                                                    "type": "integer",
+                                                    "example": 52
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                },
+                                "example": {
+                                    "data": [
+                                        {
+                                            "id": 1,
+                                            "iso2": "SY",
+                                            "iso3": "SYR",
+                                            "name": "سوريا"
+                                        }
+                                    ],
+                                    "links": {
+                                        "first": "https://example.test/api/v1/meta/countries?page=1",
+                                        "last": "https://example.test/api/v1/meta/countries?page=4",
+                                        "prev": null,
+                                        "next": "https://example.test/api/v1/meta/countries?page=2"
+                                    },
+                                    "meta": {
+                                        "current_page": 1,
+                                        "last_page": 4,
+                                        "per_page": 15,
+                                        "total": 52
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "قيمة بحث أو ترقيم صفحات غير صالحة"
                     }
                 }
             }
@@ -4675,6 +5330,7 @@
                     "Meta"
                 ],
                 "summary": "المناطق النشطة التابعة لدولة",
+                "description": "يعرض المناطق النشطة التابعة للدولة مع فلاتر اختيارية وترقيم موحد.",
                 "operationId": "metaCountryRegions",
                 "parameters": [
                     {
@@ -4682,16 +5338,128 @@
                         "in": "path",
                         "required": true,
                         "schema": {
-                            "type": "integer"
+                            "type": "integer",
+                            "example": 1
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "دمشق",
+                            "maxLength": 100
+                        }
+                    },
+                    {
+                        "name": "type",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "governorate",
+                                "district",
+                                "city",
+                                "state"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "parent_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 3,
+                            "nullable": true
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 15,
+                            "maximum": 100,
+                            "minimum": 1
                         }
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "قائمة المناطق النشطة"
+                        "description": "قائمة المناطق النشطة مع بيانات الترقيم",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object"
+                                            }
+                                        },
+                                        "links": {
+                                            "type": "object"
+                                        },
+                                        "meta": {
+                                            "properties": {
+                                                "current_page": {
+                                                    "type": "integer",
+                                                    "example": 1
+                                                },
+                                                "last_page": {
+                                                    "type": "integer",
+                                                    "example": 2
+                                                },
+                                                "per_page": {
+                                                    "type": "integer",
+                                                    "example": 15
+                                                },
+                                                "total": {
+                                                    "type": "integer",
+                                                    "example": 23
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                },
+                                "example": {
+                                    "data": [
+                                        {
+                                            "id": 3,
+                                            "country_id": 1,
+                                            "parent_id": null,
+                                            "type": "governorate",
+                                            "code": "DAM",
+                                            "name": "دمشق"
+                                        }
+                                    ],
+                                    "links": {
+                                        "first": "https://example.test/api/v1/meta/countries/1/regions?page=1",
+                                        "last": "https://example.test/api/v1/meta/countries/1/regions?page=2",
+                                        "prev": null,
+                                        "next": "https://example.test/api/v1/meta/countries/1/regions?page=2"
+                                    },
+                                    "meta": {
+                                        "current_page": 1,
+                                        "last_page": 2,
+                                        "per_page": 15,
+                                        "total": 23
+                                    }
+                                }
+                            }
+                        }
                     },
                     "404": {
-                        "description": "الدولة غير موجودة"
+                        "description": "الدولة غير موجودة أو غير نشطة"
+                    },
+                    "422": {
+                        "description": "قيمة فلتر أو ترقيم صفحات غير صالحة"
                     }
                 }
             }
@@ -5189,36 +5957,44 @@
                     "Organizations"
                 ],
                 "summary": "عرض عضويات المؤسسات للمستخدم الحالي",
-                "description": "يعيد العضويات ذات الحالة active مرتبة تنازليًا حسب joined_at مع الترقيم.",
+                "description": "يعيد عضويات المستخدم مع فلتر الحالة وترقيم الصفحات. الحالة الافتراضية active.",
                 "operationId": "listMyOrganizations",
+                "parameters": [
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "active",
+                                "suspended",
+                                "left",
+                                "removed"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 15,
+                            "maximum": 100,
+                            "minimum": 1
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
-                        "description": "قائمة عضويات المستخدم والمؤسسات المرتبطة بها",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "description": "عنصر من OrganizationMembershipResource",
-                                                "type": "object"
-                                            }
-                                        },
-                                        "links": {
-                                            "type": "object"
-                                        },
-                                        "meta": {
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "قائمة عضويات المستخدم مع بيانات الترقيم"
                     },
                     "401": {
                         "description": "التوكن مفقود أو غير صالح"
+                    },
+                    "422": {
+                        "description": "فلتر أو ترقيم صفحات غير صالح"
                     }
                 },
                 "security": [
@@ -5913,6 +6689,364 @@
                 },
                 "type": "object"
             },
+            "StoreRegionAccessPolicyRequest": {
+                "required": [
+                    "policy_key",
+                    "value"
+                ],
+                "properties": {
+                    "policy_key": {
+                        "type": "string",
+                        "example": "courses.free_access",
+                        "maxLength": 80
+                    },
+                    "country_id": {
+                        "type": "integer",
+                        "example": null,
+                        "nullable": true
+                    },
+                    "region_id": {
+                        "type": "integer",
+                        "example": null,
+                        "nullable": true
+                    },
+                    "value": {
+                        "example": true,
+                        "oneOf": [
+                            {
+                                "type": "boolean"
+                            },
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "array",
+                                "items": {}
+                            },
+                            {
+                                "type": "object",
+                                "additionalProperties": true
+                            }
+                        ]
+                    },
+                    "is_active": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "effective_from": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "effective_to": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    }
+                },
+                "type": "object",
+                "example": {
+                    "policy_key": "courses.free_access",
+                    "country_id": null,
+                    "region_id": null,
+                    "value": true,
+                    "is_active": true,
+                    "effective_from": null,
+                    "effective_to": null
+                }
+            },
+            "UpdateRegionAccessPolicyRequest": {
+                "properties": {
+                    "policy_key": {
+                        "type": "string",
+                        "example": "courses.free_access",
+                        "maxLength": 80
+                    },
+                    "country_id": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "region_id": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "value": {
+                        "example": false,
+                        "oneOf": [
+                            {
+                                "type": "boolean"
+                            },
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "array",
+                                "items": {}
+                            },
+                            {
+                                "type": "object",
+                                "additionalProperties": true
+                            }
+                        ]
+                    },
+                    "is_active": {
+                        "type": "boolean",
+                        "example": false
+                    },
+                    "effective_from": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "effective_to": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    }
+                },
+                "type": "object",
+                "example": {
+                    "is_active": false
+                }
+            },
+            "ApiError": {
+                "required": [
+                    "message"
+                ],
+                "properties": {
+                    "message": {
+                        "type": "string",
+                        "example": "The given data was invalid."
+                    },
+                    "errors": {
+                        "type": "object",
+                        "example": {
+                            "title.en": [
+                                "The title.en field is required."
+                            ]
+                        },
+                        "nullable": true,
+                        "additionalProperties": true
+                    }
+                },
+                "type": "object"
+            },
+            "CreateSuccessStoryRequest": {
+                "required": [
+                    "title",
+                    "body"
+                ],
+                "properties": {
+                    "title": {
+                        "required": [
+                            "ar",
+                            "en",
+                            "de"
+                        ],
+                        "properties": {
+                            "ar": {
+                                "type": "string",
+                                "maxLength": 255
+                            },
+                            "en": {
+                                "type": "string",
+                                "maxLength": 255
+                            },
+                            "de": {
+                                "type": "string",
+                                "maxLength": 255
+                            }
+                        },
+                        "type": "object"
+                    },
+                    "summary": {
+                        "properties": {
+                            "ar": {
+                                "type": "string",
+                                "nullable": true,
+                                "maxLength": 2000
+                            },
+                            "en": {
+                                "type": "string",
+                                "nullable": true,
+                                "maxLength": 2000
+                            },
+                            "de": {
+                                "type": "string",
+                                "nullable": true,
+                                "maxLength": 2000
+                            }
+                        },
+                        "type": "object",
+                        "nullable": true
+                    },
+                    "body": {
+                        "required": [
+                            "ar",
+                            "en",
+                            "de"
+                        ],
+                        "properties": {
+                            "ar": {
+                                "type": "string",
+                                "minLength": 20
+                            },
+                            "en": {
+                                "type": "string",
+                                "minLength": 20
+                            },
+                            "de": {
+                                "type": "string",
+                                "minLength": 20
+                            }
+                        },
+                        "type": "object"
+                    },
+                    "subject_user_id": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "organization_id": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "country_id": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "region_id": {
+                        "type": "integer",
+                        "nullable": true
+                    }
+                },
+                "type": "object",
+                "example": {
+                    "title": {
+                        "ar": "قصة نجاح",
+                        "en": "A success story",
+                        "de": "Eine Erfolgsgeschichte"
+                    },
+                    "summary": {
+                        "ar": "ملخص تجريبي",
+                        "en": "Test summary",
+                        "de": "Testzusammenfassung"
+                    },
+                    "body": {
+                        "ar": "هذه قصة نجاح تجريبية طويلة بما يكفي لاجتياز حد التحقق المقرر.",
+                        "en": "A sufficiently long success story body for the OpenAPI example.",
+                        "de": "Dies ist ein ausreichend langer Text für die Beispielgeschichte."
+                    },
+                    "subject_user_id": null,
+                    "organization_id": null,
+                    "country_id": null,
+                    "region_id": null
+                }
+            },
+            "UpdateSuccessStoryRequest": {
+                "properties": {
+                    "title": {
+                        "required": [
+                            "ar",
+                            "en",
+                            "de"
+                        ],
+                        "properties": {
+                            "ar": {
+                                "type": "string",
+                                "maxLength": 255
+                            },
+                            "en": {
+                                "type": "string",
+                                "maxLength": 255
+                            },
+                            "de": {
+                                "type": "string",
+                                "maxLength": 255
+                            }
+                        },
+                        "type": "object"
+                    },
+                    "summary": {
+                        "properties": {
+                            "ar": {
+                                "type": "string",
+                                "nullable": true,
+                                "maxLength": 2000
+                            },
+                            "en": {
+                                "type": "string",
+                                "nullable": true,
+                                "maxLength": 2000
+                            },
+                            "de": {
+                                "type": "string",
+                                "nullable": true,
+                                "maxLength": 2000
+                            }
+                        },
+                        "type": "object",
+                        "nullable": true
+                    },
+                    "body": {
+                        "required": [
+                            "ar",
+                            "en",
+                            "de"
+                        ],
+                        "properties": {
+                            "ar": {
+                                "type": "string",
+                                "minLength": 20
+                            },
+                            "en": {
+                                "type": "string",
+                                "minLength": 20
+                            },
+                            "de": {
+                                "type": "string",
+                                "minLength": 20
+                            }
+                        },
+                        "type": "object"
+                    },
+                    "subject_user_id": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "organization_id": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "country_id": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "region_id": {
+                        "type": "integer",
+                        "nullable": true
+                    }
+                },
+                "type": "object",
+                "example": {
+                    "title": {
+                        "ar": "عنوان محدّث",
+                        "en": "Updated title",
+                        "de": "Aktualisierter Titel"
+                    }
+                }
+            },
             "LockedAccount": {
                 "properties": {
                     "uuid": {
@@ -6074,6 +7208,10 @@
         {
             "name": "Admin - Success Stories",
             "description": "Admin - Success Stories"
+        },
+        {
+            "name": "Admin - System",
+            "description": "Admin - System"
         },
         {
             "name": "Admin - Users",
