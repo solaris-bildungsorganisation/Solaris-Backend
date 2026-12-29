@@ -74,4 +74,14 @@ class Course extends Model
     {
         return $this->belongsTo(User::class, 'created_by');
     }
+
+    public function categories()
+    {
+        return $this->belongsToMany(CourseCategory::class, 'course_category');
+    }
+
+    public function targetGroups()
+    {
+        return $this->belongsToMany(TargetGroup::class, 'course_target_group');
+    }
 }
