@@ -237,4 +237,16 @@ class User extends Authenticatable
     {
         return $this->hasMany(ReportExport::class);
     }
+
+    public function staffedCourses(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            Course::class,
+            'course_staff',
+            'user_id',
+            'course_id'
+        )->using(CourseStaff::class)
+            ->withPivot(['role', 'assigned_by'])
+            ->withTimestamps();
+    }
 }
