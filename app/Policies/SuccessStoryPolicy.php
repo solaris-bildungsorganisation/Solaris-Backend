@@ -12,8 +12,6 @@ use Illuminate\Auth\Access\Response;
  */
 class SuccessStoryPolicy
 {
-    private const PUBLISHABLE_CONSENT = ['granted', 'not_required'];
-
     /** قائمة الإدارة؛ يطبّق Controller ScopeGuard::visibleTo() على النتائج. */
     public function viewAny(User $user): Response
     {
@@ -54,7 +52,16 @@ class SuccessStoryPolicy
 
     public function delete(User $user, SuccessStory $story): Response
     {
-        return $this->update($user, $story);
+        $permission = $story->status === 'published'
+            ? 'success_stories.publish'
+            : 'success_stories.manage';
+
+        return ScopeGuard::authorize(
+            $user,
+            $permission,
+            $story,
+            'success_stories.manage',
+        );
     }
 
     public function recordConsent(User $user, SuccessStory $story): Response
@@ -95,22 +102,9 @@ class SuccessStoryPolicy
             );
         }
 
-        if (! in_array(
-            $story->consent_status,
-            self::PUBLISHABLE_CONSENT,
-            true,
-        )) {
+        if ($story->lastEditorId() === (int) $user->getKey()) {
             return Response::deny(
-                'لا يمكن النشر قبل تسجيل موافقة صالحة.'
-            );
-        }
-
-        if (
-            $story->consent_status === 'not_required'
-            && $story->subject_user_id !== null
-        ) {
-            return Response::deny(
-                'لا يمكن اختيار not_required مع وجود صاحب للقصة.'
+                'لا يجوز لآخر من عدّل القصة نشرها بنفسه.'
             );
         }
 

@@ -10,6 +10,7 @@ use App\Models\VerificationCode;
 use App\Services\VerificationCodeService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 use App\Services\Notifications\NotificationService;
 use Mockery;
@@ -61,7 +62,44 @@ $this->assertDatabaseHas('auth_events', [
     'event' => 'password_reset_requested',
 ]);
 }
+public function test_password_reset_notification_failure_does_not_log_exception_message(): void
+{
+    $user = User::query()->create([
+        'first_name' => 'Test',
+        'last_name' => 'User',
+        'email' => 'notification-log@example.com',
+        'password' => 'secret-password',
+    ]);
 
+    $notificationService = Mockery::mock(NotificationService::class);
+
+    $notificationService->shouldReceive('send')
+        ->once()
+        ->withArgs(fn ($notifiable, $type) =>
+            $notifiable->is($user)
+            && $type === 'account.password_reset'
+        )
+        ->andThrow(new RuntimeException('Sensitive notification failure'));
+
+    $this->app->instance(NotificationService::class, $notificationService);
+
+    Log::shouldReceive('warning')
+        ->once()
+        ->with(
+            'Failed to send password reset code notification.',
+            Mockery::on(fn ($context) =>
+                $context['user_id'] === $user->getKey()
+                && $context['exception'] === RuntimeException::class
+                && !isset($context['error'])
+            )
+        );
+
+    $response = $this->postJson('/api/v1/auth/password/forgot', [
+        'identifier' => $user->email,
+    ]);
+
+    $response->assertStatus(202);
+}
    public function test_it_returns_the_same_response_without_creating_a_code_for_an_unknown_identifier(): void
 {
     $existingUser = User::query()->create([
@@ -131,6 +169,30 @@ $this->assertSame(1, AuthEvent::query()->where('event', 'password_reset_requeste
         $this->assertSame(0, $result['verificationCode']->fresh()->attempts);
     }
 
+    public function test_it_rejects_an_expired_code_even_when_another_code_is_usable(): void
+{
+    $service = app(VerificationCodeService::class);
+
+    $expiredResult = $service->issue('email', 'expired@example.com');
+    $expiredResult['verificationCode']
+        ->forceFill(['expires_at' => now()->subMinute()])
+        ->save();
+
+    $service->issue('email', 'valid@example.com');
+
+    $this->assertFalse(
+        $service->verify(
+            $expiredResult['verificationCode'],
+            $expiredResult['code'],
+        )
+    );
+
+    $expiredCode = $expiredResult['verificationCode']->fresh();
+
+    $this->assertSame(0, $expiredCode->attempts);
+    $this->assertNull($expiredCode->consumed_at);
+    }
+
     public function test_it_rejects_the_correct_code_after_five_incorrect_attempts(): void
     {
         $result = app(VerificationCodeService::class)->issue('email', 'user@example.com');
@@ -191,7 +253,7 @@ $notificationService->shouldReceive('send')
             'event' => 'password_reset_completed',
         ]);
     }
-public function test_password_reset_succeeds_when_notification_fails(): void
+    public function test_password_reset_succeeds_when_notification_fails(): void
 {
     $user = User::query()->create([
         'first_name' => 'Test',
@@ -227,7 +289,7 @@ public function test_password_reset_succeeds_when_notification_fails(): void
     $this->assertTrue(
         Hash::check('new-password-123', $user->fresh()->getRawOriginal('password'))
     );
-}
+    }
     public function test_it_rejects_an_invalid_reset_code_without_changing_the_password(): void
     {
         $user = User::query()->create([
@@ -344,8 +406,68 @@ public function test_password_reset_succeeds_when_notification_fails(): void
         $this->assertDatabaseMissing('personal_access_tokens', ['id' => $secondToken->accessToken->id]);
     }
 
+    public function test_nv2_constant_hash_checks_and_code_preservation_on_reused_password(): void
+    {
+        $oldPassword = 'current-password-123';
+        $user = User::query()->create([
+            'first_name' => 'NV2',
+            'last_name' => 'User',
+            'email' => 'nv2-test@example.com',
+            'password' => $oldPassword,
+        ]);
+
+        $result = app(VerificationCodeService::class)->issue('email', $user->email, $user->getKey());
+
+       $hashCheckCount = 0;
+$hashManager = app('hash');
+
+Hash::partialMock();
+
+Hash::shouldReceive('make')
+    ->andReturnUsing(fn ($value) => $hashManager->make($value));
+
+Hash::shouldReceive('check')
+    ->andReturnUsing(function ($value, $hashedValue) use (&$hashCheckCount, $hashManager) {
+        $hashCheckCount++;
+
+        return $hashManager->check($value, $hashedValue);
+    });
+
+$this->app->instance('hash', $hashManager);
+
+        // 1. إعادة استخدام كلمة المرور الحالية: يجب فحص 6 مرات بالضبط، ورفض الطلب دون استهلاك الرمز
+        $response = $this->postJson('/api/v1/auth/password/reset', [
+            'identifier' => $user->email,
+            'code' => $result['code'],
+            'password' => $oldPassword,
+            'password_confirmation' => $oldPassword,
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJson(['message' => 'تعذر إعادة تعيين كلمة المرور بالبيانات المقدمة.']);
+
+        $this->assertSame(7, $hashCheckCount, 'يجب تنفيذ 6 فحوص لكلمات المرور وفحص إضافي لرمز التحقق');
+        $this->assertNull($result['verificationCode']->fresh()->consumed_at, 'يجب عدم استهلاك رمز التحقق عند رفض كلمة المرور المكررة');
+
+        // 2. معرف غير موجود: يجب أيضاً تنفيذ 6 عمليات Hash::check بالضبط
+        $hashCheckCount = 0;
+        $unknownResponse = $this->postJson('/api/v1/auth/password/reset', [
+            'identifier' => 'nonexistent@example.com',
+            'code' => '123456',
+            'password' => 'some-new-password-123',
+            'password_confirmation' => 'some-new-password-123',
+        ]);
+
+        $unknownResponse->assertStatus(422)
+            ->assertJson(['message' => 'تعذر إعادة تعيين كلمة المرور بالبيانات المقدمة.']);
+
+        $this->assertSame(6, $hashCheckCount, 'يجب تنفيذ 6 عمليات Hash::check بالضبط عند عدم وجود المستخدم');
+    }
+
+
     private function getCodeCount(): int
     {
         return VerificationCode::query()->count();
     }
+
 }

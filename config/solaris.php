@@ -19,7 +19,7 @@ return [
         'last_name' => env('SOLARIS_SUPER_ADMIN_LAST_NAME', 'Admin'),
     ],
     'session_lifetime_days' => 30,
-
+    'invitation_ttl_days' => 7,
     /*
     | حارس MFA للصلاحيات requires_mfa والـ middleware mfa.confirmed (NFR-SEC-002) — القرار D8 · K2.
     |   enforce             : false = يُسمح ويُسجَّل تحذير فقط (الوضع الحالي) · true = رفض 403

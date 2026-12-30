@@ -104,7 +104,8 @@ class AuditLogController extends Controller
         $query = Activity::query();
 
         // Restricted logs require an additional permission.
-        if (! $access->has('audit_log.view_restricted')) {
+        // R05-11: can() يمر عبر حارس MFA، أما has() وحدها فتتخطاه.
+        if (! $access->has('audit_log.view_restricted') || ! $user->can('audit_log.view_restricted')) {
             $query->where('sensitivity', '!=', 'restricted');
         }
 // Apply granted scopes. Fail closed if no scopes are available.
@@ -249,7 +250,10 @@ class AuditLogController extends Controller
 
         // Restricted logs require additional permission.
         if ($activity->sensitivity === 'restricted') {
-            abort_unless($access->has('audit_log.view_restricted'), 403);
+            abort_unless(
+                $access->has('audit_log.view_restricted') && $user->can('audit_log.view_restricted'),
+                403
+            );
         }
 
         // Check whether the activity is within the user's granted scopes.
@@ -309,6 +313,11 @@ class AuditLogController extends Controller
             'ip_address',
             'user_agent',
         ]);
+
+        // R05-12: اسم المتسبب ومعرّفه فقط، دون بريده أو هاتفه أو بقية ملفه.
+        if ($activity->relationLoaded('causer')) {
+            $activity->causer?->setVisible(['uuid', 'first_name', 'last_name', 'display_name']);
+        }
 
         return response()->json($activity);
     }

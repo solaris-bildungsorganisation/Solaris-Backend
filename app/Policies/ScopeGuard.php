@@ -24,7 +24,7 @@ use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
-
+use App\Models\Course;
 /**
  * ScopeGuard — يطبّق ورقة "قواعد النطاق" من مصفوفة التفويض (FR-AUTH-028).
  *
@@ -163,6 +163,12 @@ class ScopeGuard
         }
 
         return match (true) {
+            $model instanceof Course => self::coversByColumns(
+                $scope,
+                $model->country_id,
+                $model->region_id,
+                $model->organization_id
+            ),
             $model instanceof User => self::coversUser($scope, $model),
             $model instanceof Organization => self::coversOrganization($scope, $model),
             $model instanceof AccountTypeRequest => self::coversAccountTypeRequest($scope, $model),
@@ -302,8 +308,17 @@ class ScopeGuard
             $model instanceof MetricSnapshot => self::constrainByColumns($q, $scope, 'country_id', 'region_id', 'organization_id'),
             $model instanceof ReportExport => self::constrainByColumns($q, $scope, 'filters->country_id', 'filters->region_id', 'organization_id'),
             $model instanceof RegionAccessPolicy => self::constrainRegionPolicies($q, $scope),
+            $model instanceof Course => self::constrainByColumns(
+                $q,
+                $scope,
+                'country_id',
+                'region_id',
+                'organization_id'
+            ),
             default => $q->whereRaw('1 = 0'),
+
         };
+
     }
 
     private static function constrainUsers(Builder $q, AccessScope $scope): void

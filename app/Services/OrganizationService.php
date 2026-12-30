@@ -10,6 +10,8 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use App\Policies\ScopeGuard;
+
 
 class OrganizationService
 {
@@ -18,32 +20,45 @@ class OrganizationService
         'email', 'phone', 'website', 'address', 'logo_path', 'description', 'settings',
     ];
 
-    public function create(User $actor, array $data): Organization
-    {
-        return DB::transaction(function () use ($actor, $data) {
-            $this->assertRegionMatchesCountry($data['country_id'] ?? null, $data['region_id'] ?? null);
+   public function create(User $actor, array $data): Organization
+{
+    return DB::transaction(function () use ($actor, $data) {
+        $countryId = isset($data['country_id'])
+            ? (int) $data['country_id']
+            : null;
 
-            $organization = new Organization();
-            $organization->fill(Arr::only($data, self::EDITABLE));
-            $organization->slug = $this->uniqueSlug($data['name']);
-            $organization->forceFill([
-                'status' => 'pending',
-                'created_by' => $actor->getKey(),
-            ]);
-            $organization->save();
+        $regionId = isset($data['region_id'])
+            ? (int) $data['region_id']
+            : null;
 
-            // إنشاء سجل نطاق بيانات المؤسسة. لا يبدل نطاق صلاحيات المستخدم الحالي.
-            AccessScope::forOrganization($organization);
+        $this->assertRegionMatchesCountry($countryId, $regionId);
 
-            $this->log($actor, $organization, 'created', 'organization.created', [
-                'type' => $organization->type,
-                'country_id' => $organization->country_id,
-                'region_id' => $organization->region_id,
-            ]);
+        $organization = new Organization();
+        $organization->fill(Arr::only($data, self::EDITABLE));
+        $organization->slug = $this->uniqueSlug($data['name']);
 
-            return $organization->loadCount('members');
-        });
-    }
+        $organization->forceFill([
+            'status' => 'pending',
+            'created_by' => $actor->getKey(),
+        ]);
+
+        if (! ScopeGuard::covers($actor, $organization, 'organizations.create')) {
+            abort(403, 'لا يمكنك إنشاء مؤسسة خارج نطاقك.');
+        }
+
+        $organization->save();
+
+        AccessScope::forOrganization($organization);
+
+        $this->log($actor, $organization, 'created', 'organization.created', [
+            'type' => $organization->type,
+            'country_id' => $organization->country_id,
+            'region_id' => $organization->region_id,
+        ]);
+
+        return $organization->loadCount('members');
+    });
+}
 
     public function update(User $actor, Organization $organization, array $data): Organization
     {
@@ -101,6 +116,15 @@ class OrganizationService
     public function verify(User $actor, Organization $organization): Organization
     {
         return DB::transaction(function () use ($actor, $organization) {
+            // R05-03: القفل يضمن قراءة الحالة الفعلية لا حالة ما قبل أرشفة متزامنة.
+            $status = Organization::query()->whereKey($organization->getKey())->lockForUpdate()->value('status');
+
+            if ($status === 'archived') {
+                throw ValidationException::withMessages([
+                    'status' => ['لا يمكن توثيق مؤسسة مؤرشفة.'],
+                ]);
+            }
+
             $organization->forceFill([
                 'verified_by' => $actor->getKey(),
                 'verified_at' => now(),

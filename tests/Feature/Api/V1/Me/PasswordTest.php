@@ -135,10 +135,12 @@ public function test_password_change_succeeds_when_notification_fails(): void
         $currentSession = UserSession::query()->create([
             'user_id' => $user->getKey(),
             'personal_access_token_id' => $currentToken->accessToken->id,
+            'expires_at' => now()->addDay(),
         ]);
         $otherSession = UserSession::query()->create([
             'user_id' => $user->getKey(),
             'personal_access_token_id' => $otherToken->accessToken->id,
+            'expires_at' => now()->addDay(),
         ]);
 
         $response = $this->withToken($currentToken->plainTextToken)->putJson('/api/v1/me/password', [

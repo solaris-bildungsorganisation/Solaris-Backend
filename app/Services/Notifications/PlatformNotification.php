@@ -7,6 +7,7 @@ namespace App\Services\Notifications;
 use App\Http\Resources\NotificationResource;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\BroadcastMessage;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -14,7 +15,7 @@ use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
-class PlatformNotification extends Notification implements ShouldQueue
+class PlatformNotification extends Notification implements ShouldQueue, ShouldBeEncrypted
 {
     use Queueable;
 
@@ -41,7 +42,7 @@ class PlatformNotification extends Notification implements ShouldQueue
         unset($notifiable);
 
         $channels = $this->channels;
-        if (\in_array('database', $channels, true) && ! \in_array('broadcast', $channels, true)) {
+        if (\in_array('database', $channels, true) && !\in_array('broadcast', $channels, true)) {
             $channels[] = 'broadcast';
         }
 
@@ -56,7 +57,7 @@ class PlatformNotification extends Notification implements ShouldQueue
             return [];
         }
 
-        return [new PrivateChannel('users.'.(string) $this->recipientUuid)];
+        return [new PrivateChannel('users.' . (string) $this->recipientUuid)];
     }
 
     public function broadcastAs(): string
@@ -119,7 +120,7 @@ class PlatformNotification extends Notification implements ShouldQueue
             ->subject((string) ($mail['subject'] ?? ''))
             ->line((string) ($mail['body'] ?? ''));
 
-        if (! empty($this->options['secret'])) {
+        if (!empty($this->options['secret'])) {
             $message->line((string) $this->options['secret']);
         }
 

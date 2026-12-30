@@ -11,6 +11,7 @@ use Database\Seeders\Rbac\ContextSeeder;
 use Database\Seeders\Rbac\PermissionSeeder;
 use Database\Seeders\Rbac\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Spatie\Permission\PermissionRegistrar;
@@ -268,9 +269,176 @@ class SuccessStoryTest extends TestCase
         );
     }
 
+    public function test_admin_can_list_and_show_success_stories(): void
+    {
+        $admin = $this->makePlatformAdmin('admin-list-show');
+        $story = $this->makeStory($admin, [
+            'status' => 'draft',
+            'consent_status' => 'pending',
+            'published_at' => null,
+        ]);
+
+        $this->actingAs($admin, 'sanctum')
+            ->getJson('/api/v1/admin/success-stories?per_page=1')
+            ->assertOk()
+            ->assertJsonPath('data.0.uuid', $story->uuid)
+            ->assertJsonPath('meta.per_page', 1);
+
+        $this->getJson('/api/v1/admin/success-stories/'.$story->uuid)
+            ->assertOk()
+            ->assertJsonPath('data.uuid', $story->uuid);
+    }
+
+    public function test_updating_story_subject_resets_consent_and_returns_review_to_draft(): void
+    {
+        $admin = $this->makePlatformAdmin('admin-update-story');
+        $subject = $this->makeUser('story-subject');
+
+        $story = $this->makeStory($admin, [
+            'status' => 'in_review',
+            'consent_status' => 'granted',
+            'consent_recorded_at' => now(),
+            'consent_recorded_by' => $admin->getKey(),
+            'published_at' => null,
+        ]);
+
+        $this->actingAs($admin, 'sanctum')
+            ->patchJson('/api/v1/admin/success-stories/'.$story->uuid, [
+                'title' => [
+                    'ar' => 'عنوان محدّث',
+                    'en' => 'Updated title',
+                    'de' => 'Aktualisierter Titel',
+                ],
+                'subject_user_id' => $subject->getKey(),
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'draft')
+            ->assertJsonPath('data.consent_status', 'pending');
+
+        $this->assertDatabaseHas('success_stories', [
+            'id' => $story->getKey(),
+            'subject_user_id' => $subject->getKey(),
+            'consent_status' => 'pending',
+            'consent_recorded_at' => null,
+            'consent_recorded_by' => null,
+        ]);
+    }
+
+    public function test_published_story_cannot_be_updated(): void
+    {
+        $admin = $this->makePlatformAdmin('admin-update-published');
+        $story = $this->makeStory($admin, [
+            'status' => 'published',
+            'consent_status' => 'granted',
+            'published_at' => now(),
+        ]);
+
+        $this->actingAs($admin, 'sanctum')
+            ->patchJson('/api/v1/admin/success-stories/'.$story->uuid, [
+                'title' => [
+                    'ar' => 'عنوان جديد',
+                    'en' => 'New title',
+                    'de' => 'Neuer Titel',
+                ],
+            ])
+            ->assertUnprocessable();
+
+        $this->assertDatabaseHas('success_stories', [
+            'id' => $story->getKey(),
+            'status' => 'published',
+        ]);
+    }
+
+    public function test_admin_can_soft_delete_a_success_story(): void
+    {
+        $admin = $this->makePlatformAdmin('admin-delete-story');
+        $story = $this->makeStory($admin, [
+            'status' => 'draft',
+            'consent_status' => 'pending',
+            'published_at' => null,
+        ]);
+
+        $this->actingAs($admin, 'sanctum')
+            ->deleteJson('/api/v1/admin/success-stories/'.$story->uuid)
+            ->assertNoContent();
+
+        $this->assertSoftDeleted('success_stories', [
+            'id' => $story->getKey(),
+        ]);
+    }
+
+    public function test_admin_can_archive_a_story_but_cannot_archive_it_twice(): void
+    {
+        $creator = $this->makePlatformAdmin('archive-story-creator');
+        $admin = $this->makePlatformAdmin('archive-story-admin');
+        $story = $this->makeStory($creator, [
+            'status' => 'draft',
+            'consent_status' => 'pending',
+            'published_at' => null,
+        ]);
+
+        $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/v1/admin/success-stories/'.$story->uuid.'/archive')
+            ->assertOk()
+            ->assertJsonPath('data.status', 'archived');
+
+        $this->postJson('/api/v1/admin/success-stories/'.$story->uuid.'/archive')
+            ->assertUnprocessable();
+    }
+
+    public function test_submit_rejects_a_story_that_is_not_a_draft(): void
+    {
+        $admin = $this->makePlatformAdmin('submit-non-draft');
+        $story = $this->makeStory($admin, [
+            'status' => 'in_review',
+            'consent_status' => 'granted',
+            'published_at' => null,
+        ]);
+
+        $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/v1/admin/success-stories/'.$story->uuid.'/submit')
+            ->assertUnprocessable();
+
+        $this->assertDatabaseHas('success_stories', [
+            'id' => $story->getKey(),
+            'status' => 'in_review',
+        ]);
+    }
+
+    public function test_story_cannot_be_published_without_publishable_consent(): void
+    {
+        $creator = $this->makePlatformAdmin('pending-consent-creator');
+        $reviewer = $this->makePlatformAdmin('pending-consent-reviewer');
+        $story = $this->makeStory($creator, [
+            'status' => 'in_review',
+            'consent_status' => 'pending',
+            'published_at' => null,
+        ]);
+
+        $this->actingAs($reviewer, 'sanctum')
+            ->postJson('/api/v1/admin/success-stories/'.$story->uuid.'/publish')
+            ->assertUnprocessable();
+
+        $this->assertDatabaseHas('success_stories', [
+            'id' => $story->getKey(),
+            'status' => 'in_review',
+        ]);
+    }
+
     private function makePlatformAdmin(string $emailPrefix): User
     {
         $user = $this->makeUser($emailPrefix);
+
+        // platform_admin يعمل ضمن سياق administration؛ اجعله السياق النشط الافتراضي للاختبار.
+        $administrationContextId = DB::table('contexts')
+            ->where('key', 'administration')
+            ->value('id');
+
+        $this->assertNotNull(
+            $administrationContextId,
+            'يجب أن يكون سياق administration موجودًا بعد تشغيل ContextSeeder.'
+        );
+
         $registrar = app(PermissionRegistrar::class);
 
         // الأدوار المعرّفة في RoleSeeder عامة، لذلك نبحث عنها مع scope_id = null.

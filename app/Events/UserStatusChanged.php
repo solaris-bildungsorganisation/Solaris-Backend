@@ -17,4 +17,4 @@ class UserStatusChanged
         public readonly string $reason,
         public readonly int|string|null $actorId = null,
     ) {}
-    }
+}

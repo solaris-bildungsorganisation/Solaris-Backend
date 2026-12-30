@@ -2,16 +2,31 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** user_region_changes — status: pending | approved | rejected | applied */
 class UserRegionChange extends Model
 {
+    use HasUuids;
+
+    protected $hidden = ['id'];
+
     protected $fillable = [
         'user_id', 'old_country_id', 'old_region_id', 'new_country_id', 'new_region_id',
         'reason', 'requested_by',
     ];
+
+    public function uniqueIds(): array
+    {
+        return ['uuid'];
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'uuid';
+    }
 
     protected function casts(): array
     {

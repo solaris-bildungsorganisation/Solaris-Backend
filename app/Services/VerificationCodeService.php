@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\VerificationCode;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 class VerificationCodeService
@@ -27,16 +28,29 @@ class VerificationCodeService
             (10 ** self::CODE_LENGTH) - 1,
         );
 
-        $verificationCode = VerificationCode::query()->create([
-            'user_id' => $userId,
-            'channel' => $channel,
-            'destination' => $destination,
-            'purpose' => self::PURPOSE,
-            'code_hash' => Hash::make($code),
-            'max_attempts' => self::MAX_ATTEMPTS,
-            'expires_at' => now()->addMinutes(10),
-            'ip_address' => $ipAddress,
-        ]);
+        $codeHash = Hash::make($code);
+
+        $verificationCode = DB::transaction(function () use ($channel, $destination, $userId, $ipAddress, $codeHash): VerificationCode {
+            // R05-04: إصدار رمز جديد يلغي الرموز السابقة، فلا تتراكم محاولات التخمين.
+            if ($userId !== null) {
+                VerificationCode::query()
+                    ->where('user_id', $userId)
+                    ->where('purpose', self::PURPOSE)
+                    ->usable()
+                    ->update(['consumed_at' => now()]);
+            }
+
+            return VerificationCode::query()->create([
+                'user_id' => $userId,
+                'channel' => $channel,
+                'destination' => $destination,
+                'purpose' => self::PURPOSE,
+                'code_hash' => $codeHash,
+                'max_attempts' => self::MAX_ATTEMPTS,
+                'expires_at' => now()->addMinutes(10),
+                'ip_address' => $ipAddress,
+            ]);
+        }, attempts: 3);
 
         return [
             'verificationCode' => $verificationCode,
@@ -46,31 +60,40 @@ class VerificationCodeService
 
     public function verify(VerificationCode $verificationCode, string $code): bool
     {
-        $verificationCode = VerificationCode::query()->find($verificationCode->getKey());
+        return DB::transaction(function () use ($verificationCode, $code): bool {
+            $lockedCode = VerificationCode::query()
+                ->whereKey($verificationCode->getKey())
+                ->lockForUpdate()
+                ->first();
 
-        if (! $verificationCode || $verificationCode->purpose !== self::PURPOSE) {
-            return false;
-        }
-
-        if (! $verificationCode->usable()->exists()) {
-            return false;
-        }
-
-        if (! Hash::check($code, $verificationCode->code_hash)) {
-            $verificationCode->attempts++;
-
-            if ($verificationCode->attempts >= self::MAX_ATTEMPTS) {
-                $verificationCode->consumed_at = now();
+            if (! $lockedCode || $lockedCode->purpose !== self::PURPOSE) {
+                return false;
             }
 
-            $verificationCode->save();
+            if (
+                $lockedCode->consumed_at !== null
+                || ! $lockedCode->expires_at->isFuture()
+                || $lockedCode->attempts >= $lockedCode->max_attempts
+            ) {
+                return false;
+            }
 
-            return false;
-        }
+            if (! Hash::check($code, $lockedCode->code_hash)) {
+                $lockedCode->attempts++;
 
-        $verificationCode->consumed_at = now();
-        $verificationCode->save();
+                if ($lockedCode->attempts >= $lockedCode->max_attempts) {
+                    $lockedCode->consumed_at = now();
+                }
 
-        return true;
+                $lockedCode->save();
+
+                return false;
+            }
+
+            $lockedCode->consumed_at = now();
+            $lockedCode->save();
+
+            return true;
+        });
     }
 }

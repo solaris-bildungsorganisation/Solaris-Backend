@@ -20,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();
 
+        // R05-05: الوسطاء الموثوقون يُقرؤون من config/trustedproxy.php (env() هنا يسبق تحميل .env).
         $middleware->alias([
             'session.valid' => EnsureSessionIsValid::class,
             'mfa.confirmed' => EnsureMfaConfirmed::class,
