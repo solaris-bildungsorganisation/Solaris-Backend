@@ -3821,6 +3821,83 @@
                 }
             }
         },
+        "/v1/faqs": {
+            "get": {
+                "tags": [
+                    "FAQs"
+                ],
+                "summary": "List published FAQs",
+                "operationId": "abb6d6d988c90265f21eb5005585c184",
+                "parameters": [
+                    {
+                        "name": "category",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "account",
+                                "courses",
+                                "technical",
+                                "other"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "description": "Search FAQs by question in supported languages",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "maximum": 100,
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Published FAQs in requested language"
+                    }
+                }
+            }
+        },
+        "/v1/faqs/{faq}": {
+            "get": {
+                "tags": [
+                    "FAQs"
+                ],
+                "summary": "Show a published FAQ",
+                "operationId": "b4562cd16c41be184e28db14f269d708",
+                "parameters": [
+                    {
+                        "name": "faq",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Published FAQ in requested language"
+                    },
+                    "404": {
+                        "description": "FAQ not found or not published"
+                    }
+                }
+            }
+        },
         "/v1/success-stories": {
             "get": {
                 "tags": [
@@ -7224,6 +7301,10 @@
         {
             "name": "Two-Factor Auth",
             "description": "Two-Factor Auth"
+        },
+        {
+            "name": "FAQs",
+            "description": "FAQs"
         },
         {
             "name": "Success Stories",
