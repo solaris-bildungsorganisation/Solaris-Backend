@@ -3821,6 +3821,91 @@
                 }
             }
         },
+        "/v1/contact-info": {
+            "get": {
+                "tags": [
+                    "Contact Info"
+                ],
+                "summary": "Platform contact information",
+                "description": "Public endpoint. Address and working hours follow the Accept-Language header (ar, en, de). Social links that are not configured are left out.",
+                "operationId": "contactInfo",
+                "parameters": [
+                    {
+                        "name": "Accept-Language",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "en",
+                            "enum": [
+                                "ar",
+                                "en",
+                                "de"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Contact information in the requested language",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "properties": {
+                                                "email": {
+                                                    "type": "string",
+                                                    "example": "support@example.com"
+                                                },
+                                                "phone": {
+                                                    "type": "string",
+                                                    "example": "+963000000000"
+                                                },
+                                                "address": {
+                                                    "type": "string",
+                                                    "example": "Damascus, Syria"
+                                                },
+                                                "working_hours": {
+                                                    "type": "string",
+                                                    "example": "Sunday - Thursday: 9:00 - 17:00"
+                                                },
+                                                "social": {
+                                                    "properties": {
+                                                        "facebook": {
+                                                            "type": "string",
+                                                            "example": "https://facebook.com/solaris-example"
+                                                        },
+                                                        "linkedin": {
+                                                            "type": "string",
+                                                            "example": "https://linkedin.com/company/solaris-example"
+                                                        },
+                                                        "instagram": {
+                                                            "type": "string",
+                                                            "example": "https://instagram.com/solaris-example"
+                                                        },
+                                                        "youtube": {
+                                                            "type": "string",
+                                                            "example": "https://youtube.com/@solaris-example"
+                                                        }
+                                                    },
+                                                    "type": "object"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/success-stories": {
             "get": {
                 "tags": [
@@ -7224,6 +7309,10 @@
         {
             "name": "Two-Factor Auth",
             "description": "Two-Factor Auth"
+        },
+        {
+            "name": "Contact Info",
+            "description": "Contact Info"
         },
         {
             "name": "Success Stories",

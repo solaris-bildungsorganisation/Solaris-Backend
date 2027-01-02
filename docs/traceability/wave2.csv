@@ -1,0 +1,2 @@
+الكود,المسار,الاختبار,الحالة
+ONB-07,GET /api/v1/contact-info,tests/Feature/ContactInfoTest.php,منجز
