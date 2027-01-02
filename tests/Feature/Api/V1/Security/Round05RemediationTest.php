@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use Tests\Concerns\InteractsWithRbac;
 use Tests\TestCase;
 
@@ -146,9 +147,30 @@ class Round05RemediationTest extends TestCase
 
         $this->as($token)->patchJson("/api/v1/admin/organizations/{$outside->uuid}/status", $payload)->assertNotFound();
         $this->assertSame('active', $outside->fresh()->status);
-    }
+    }    // ───────────── N-5 · N-6 ─────────────
 
-    // ───────────── N-5 · N-6 ─────────────
+    public function test_close05_viewing_organization_outside_scope_returns_404(): void
+    {
+        $country = $this->makeCountry('AA');
+        $scope = AccessScope::forCountry($country);
+
+        $inside = $this->makeOrganization($country);
+        $outside = $this->makeOrganization($this->makeCountry('BB'));
+
+        $token = $this->loginAs(
+            $this->userWithRole('platform_admin', $scope),
+            $scope,
+            'administration'
+        );
+
+        $this->as($token)
+            ->getJson('/api/v1/organizations/'.$inside->uuid)
+            ->assertOk();
+
+        $this->as($token)
+            ->getJson('/api/v1/organizations/'.$outside->uuid)
+            ->assertNotFound();
+    }
 
     public function test_n5_suspended_member_loses_organization_roles_until_reactivated(): void
     {
@@ -322,6 +344,117 @@ class Round05RemediationTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_n9_super_admin_can_create_region_policy_and_non_admin_cannot(): void
+    {
+        $payload = [
+            'policy_key' => 'courses.free_access',
+            'country_id' => null,
+            'region_id' => null,
+            'value' => true,
+            'is_active' => true,
+        ];
+
+        $adminToken = $this->loginAs($this->userWithRole('super_admin'));
+
+        $this->as($adminToken)
+            ->postJson('/api/v1/admin/region-policies', $payload)
+            ->assertCreated();
+
+        $this->assertDatabaseHas('region_policies', [
+            'policy_key' => 'courses.free_access',
+            'value' => json_encode(true),
+            'is_active' => true,
+        ]);
+
+        $userToken = $this->loginAs(User::factory()->create());
+
+        $this->as($userToken)
+            ->postJson('/api/v1/admin/region-policies', $payload)
+            ->assertForbidden();
+    }
+
+    public function test_n9_super_admin_can_delete_region_policy_and_non_admin_cannot(): void
+    {
+        $admin = $this->userWithRole('super_admin');
+
+        $policy = RegionAccessPolicy::query()->create([
+            'policy_key' => 'courses.free_access',
+            'value' => true,
+            'is_active' => true,
+            'created_by' => $admin->getKey(),
+            'updated_by' => $admin->getKey(),
+        ]);
+
+        $userToken = $this->loginAs(User::factory()->create());
+
+        $this->as($userToken)
+            ->deleteJson("/api/v1/admin/region-policies/{$policy->getKey()}")
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('region_policies', [
+            'id' => $policy->getKey(),
+        ]);
+
+        $adminToken = $this->loginAs($admin);
+
+        $this->as($adminToken)
+            ->deleteJson("/api/v1/admin/region-policies/{$policy->getKey()}")
+            ->assertOk();
+
+        $this->assertDatabaseMissing('region_policies', [
+            'id' => $policy->getKey(),
+        ]);
+    }
+    public function test_n9_super_admin_can_list_region_policies_and_non_admin_cannot(): void
+{
+    $adminToken = $this->loginAs($this->userWithRole('super_admin'));
+
+    $this->as($adminToken)
+        ->getJson('/api/v1/admin/region-policies')
+        ->assertOk();
+
+    $userToken = $this->loginAs(User::factory()->create());
+
+    $this->as($userToken)
+        ->getJson('/api/v1/admin/region-policies')
+        ->assertForbidden();
+}
+
+public function test_region_policy_service_returns_global_default_for_unscoped_user(): void
+{
+    $admin = $this->userWithRole('super_admin');
+
+    RegionAccessPolicy::query()->create([
+        'policy_key' => 'courses.free_access',
+        'country_id' => null,
+        'region_id' => null,
+        'value' => true,
+        'is_active' => true,
+        'created_by' => $admin->getKey(),
+        'updated_by' => $admin->getKey(),
+    ]);
+
+    $user = User::factory()->create([
+        'country_id' => null,
+        'region_id' => null,
+    ]);
+
+    $value = app(\App\Services\RegionPolicyService::class)
+        ->get('courses.free_access', $user);
+
+    $this->assertTrue($value);
+}
+
+public function test_region_policy_service_rejects_unknown_key(): void
+{
+    $user = User::factory()->create();
+
+    $this->expectException(\InvalidArgumentException::class);
+
+    app(\App\Services\RegionPolicyService::class)
+        ->get('unknown.policy.key', $user);
+}
+
     // ───────────── أدوات ─────────────
 
     /** @return array{0: Organization, 1: AccessScope, 2: string} */
@@ -335,7 +468,7 @@ class Round05RemediationTest extends TestCase
         return [$org, $scope, $this->loginAs($admin, $scope, 'organization')];
     }
 
-    private function accept(Organization $org, User $user): \Illuminate\Testing\TestResponse
+    private function accept(Organization $org, User $user): TestResponse
     {
         $token = Str::random(64);
         (new OrganizationInvitation)->forceFill([
